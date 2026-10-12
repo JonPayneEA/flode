@@ -28,7 +28,7 @@ test_that("every workflow step names a reach package", {
 })
 
 test_that("flode_options() gets, sets and restores", {
-  expect_named(flode_options(), c("tz", "data_dir", "config"))
+  expect_named(flode_options(), c("tz", "data_dir", "config", "quiet"))
   old <- flode_options(tz = "Europe/London")
   on.exit(do.call(flode_options, old), add = TRUE)
   expect_equal(flode_options()$tz, "Europe/London")

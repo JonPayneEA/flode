@@ -30,9 +30,10 @@ test_that("flode_attach() returns a named logical vector", {
 
 test_that("flode_attach() warns and skips packages that are not installed", {
   expect_warning(
-    flode_attach(packages = "this.package.does.not.exist"),
-    regexp = NA  # cli warnings are signalled differently; just check it doesn't error
+    res <- flode_attach(packages = "this.package.does.not.exist"),
+    "not installed"
   )
+  expect_length(res, 0L)
 })
 
 test_that("flode_versions() returns a named character vector invisibly", {
