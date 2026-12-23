@@ -8,13 +8,13 @@
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Flode is the Forecasting and Warning team's meta-package. Loading flode attaches all core sub-packages (reach.io, reach.hydro, reach.ensemble, reach.validate, reach.viz, reach.utils) and prints a startup message confirming what was loaded. Modelled on the tidyverse meta-package pattern.
+Flode is the Forecasting and Warning team's meta-package. Loading flode attaches all core sub-packages (reach.utils, reach.io, reach.hydro, reach.meteo, reach.network, reach.postproc, reach.rate, reach.basin, reach.viz, reach.uq, reach.forcing) and prints a startup message confirming what was loaded. Modelled on the tidyverse meta-package pattern.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/ea-forecasting/flode}
-  \item Report bugs at \url{https://github.com/ea-forecasting/flode/issues}
+  \item \url{https://github.com/JonPayneEA/flode}
+  \item Report bugs at \url{https://github.com/JonPayneEA/flode/issues}
 }
 
 }

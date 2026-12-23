@@ -22,6 +22,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `flode_snapshot()` and `flode_restore()` record and reinstall exact package commits
 - `flode_doctor()` checks the environment
 - `quiet` option in `flode_options()` hides the startup banner
+- Package boundary check (`inst/architecture`): which reach package may use which, run on every package's pull requests
+- `reach.uq` and `reach.forcing` added to the sub-packages
 - GitHub Actions `R-CMD-check` workflow, `_pkgdown.yml` and integration tests for the pipeline runner
 
 ### Changed
