@@ -105,7 +105,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  S1["<b>reach.io</b><br/>Ingest observed flow"] --> S2["<b>reach.utils</b><br/>QC checks: gaps, flatlines,<br/>bounds, rate of change"] --> S3["<b>reach.hydro</b><br/>Flow statistics on cleaned series"]
+  S1["<b>reach.io</b><br/>Ingest observed flow"] --> S2["<b>reach.io</b><br/>Flag suspect values,<br/>promote to Silver"] --> S3["<b>reach.hydro</b><br/>Flow statistics on cleaned series"]
 ```
 
 ### Flood peaks and frequency (`flood_frequency`)
@@ -211,7 +211,7 @@ cfg <- reach.utils::load_config("config/pipeline.yml")
 # 1. reach.io: Ingest observed flow
 # ...
 
-# 2. reach.utils: Run QC checks (gaps, flatlines, bounds, rate of change)
+# 2. reach.io: Flag suspect values and promote to Silver
 # ...
 
 # 3. reach.hydro: Calculate flow statistics on the cleaned series
