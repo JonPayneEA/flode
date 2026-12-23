@@ -31,7 +31,7 @@ library(flode)
 | [`reach.basin`](https://github.com/JonPayneEA/reach.basin) | Thiessen polygons and catchment-weighted rainfall |
 | [`reach.viz`](https://github.com/JonPayneEA/reach.viz) | `theme_flode()`, flow series and ensemble fan plots |
 
-*Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) and `reach.validate` (NSE, KGE, PBIAS, RMSE) will be added once released.*
+*Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) and [`reach.validate`](https://github.com/JonPayneEA/reach.validate) (model validation; the repository holds a skeleton) will be added once released.*
 
 [How the packages connect](docs/package-map.md) shows which of them call each other today.
 
