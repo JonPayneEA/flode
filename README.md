@@ -33,6 +33,8 @@ library(flode)
 
 *Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) and `reach.validate` (NSE, KGE, PBIAS, RMSE) will be added once released.*
 
+[How the packages connect](docs/package-map.md) shows which of them call each other today.
+
 ## Example workflows
 
 How the reaches packages fit together. Dashed boxes are planned, not yet released.
