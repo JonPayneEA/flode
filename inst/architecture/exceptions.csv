@@ -1,0 +1,4 @@
+rule,package,detail,reason,ends_when
+dependency,reach.hydro,reach.rate,review_rating() and its helpers call reach.rate from the PDM package,the rating review leaves reach.hydro
+duplicate_export,reach.io reach.rate,apply_rating,rating code exists in both packages,reach.rate is the only owner of ratings
+duplicate_export,reach.io reach.rate,check_limb_continuity,rating code exists in both packages,reach.rate is the only owner of ratings

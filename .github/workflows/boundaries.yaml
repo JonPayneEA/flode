@@ -1,0 +1,39 @@
+# Checks that the reach packages depend on each other only as agreed. The rules
+# are in inst/architecture. Every package calls this on its own pull requests,
+# which checks the proposed version against the default branch of all the others.
+name: Package boundaries
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the calling package
+        uses: actions/checkout@v4
+        with:
+          path: family/${{ github.event.repository.name || 'flode' }}
+
+      - name: Fetch the default branch of the other packages
+        working-directory: family
+        run: |
+          fetch() { [ -d "$1" ] || git clone --quiet --depth 1 "https://github.com/JonPayneEA/$1" "$1"; }
+          fetch flode
+          tail -n +2 flode/inst/architecture/packages.csv | cut -d, -f1 | while read -r package; do
+            fetch "$package"
+          done
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - name: Check the boundaries
+        run: Rscript family/flode/inst/architecture/check_boundaries.R family
