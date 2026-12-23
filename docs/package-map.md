@@ -56,8 +56,7 @@ and pipelines.
   package.
 - `reach.basin` mentions `reach.io` only in its help pages.
 - `reach.validate` is planned. It will compare simulated and corrected flow with what was observed.
-  The data quality checks now in `reach.io` are also marked to move there; whether one package
-  should do both jobs is still to be decided.
+  Quality control of gauge data stays in `reach.io`.
 - `reach.hydro` builds catchment rainfall itself until `reach.forcing` is connected.
 
 ## Who runs the catchment workflow
