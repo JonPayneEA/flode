@@ -7,7 +7,7 @@ Authors@R:
 Description: Flode is the Forecasting and Warning team's meta-package.
     Loading flode attaches all core sub-packages (reach.utils, reach.io,
     reach.hydro, reach.meteo, reach.network, reach.postproc, reach.rate,
-    reach.basin, reach.viz) and prints a
+    reach.basin, reach.viz, reach.uq, reach.forcing) and prints a
     startup message confirming what was loaded. Modelled on the tidyverse
     meta-package pattern.
 License: MIT + file LICENSE
@@ -26,6 +26,8 @@ Imports:
     reach.rate,
     reach.basin,
     reach.viz,
+    reach.uq,
+    reach.forcing,
     cli (>= 3.6.0),
     stats,
     utils,
@@ -39,11 +41,14 @@ Remotes:
     JonPayneEA/reach.postproc,
     JonPayneEA/reach.rate,
     JonPayneEA/reach.basin,
-    JonPayneEA/reach.viz
+    JonPayneEA/reach.viz,
+    JonPayneEA/reach.uq,
+    JonPayneEA/reach.forcing
 Suggests:
     testthat (>= 3.0.0),
     pak,
-    remotes
+    remotes,
+    withr
 Config/testthat/edition: 3
 URL: https://github.com/JonPayneEA/flode
 BugReports: https://github.com/JonPayneEA/flode/issues

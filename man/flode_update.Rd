@@ -4,14 +4,19 @@
 \alias{flode_update}
 \title{Update all flode sub-packages}
 \usage{
-flode_update(repo = "https://git.internal/JonPayneEA", ...)
+flode_update(repo = NULL, ...)
 }
 \arguments{
-\item{repo}{Character. Base URL of the team Git platform.}
+\item{repo}{Character or \code{NULL}. Base URL of a team Git platform, for
+example \code{"https://git.internal/JonPayneEA"}. If \code{NULL} (default),
+packages are installed from GitHub.}
 
-\item{...}{Additional arguments passed to \code{\link[remotes:install_git]{remotes::install_git()}}.}
+\item{...}{Additional arguments passed to \code{\link[=flode_install]{flode_install()}} (when \code{repo}
+is \code{NULL}) or to \code{\link[remotes:install_git]{remotes::install_git()}}.}
 }
 \description{
-Convenience wrapper: re-installs all flode sub-packages from the team's
-internal Git repository. Requires \code{remotes}.
+Convenience wrapper that reinstalls flode and all sub-packages. By default
+this installs the latest versions from GitHub via \code{\link[=flode_install]{flode_install()}}. Supply
+\code{repo} to reinstall from a team Git platform instead. Requires \code{remotes}
+in that case.
 }

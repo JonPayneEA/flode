@@ -6,7 +6,8 @@
 # Created: 2026-02-01
 # Tier: 1
 # Dependencies: reach.utils, reach.io, reach.hydro, reach.meteo, reach.network,
-#               reach.postproc, reach.rate, reach.basin, reach.viz, cli
+#               reach.postproc, reach.rate, reach.basin, reach.viz, reach.uq,
+#               reach.forcing, cli
 # =============================================================================
 
 #' @keywords internal
@@ -25,7 +26,9 @@
   "reach.postproc",
   "reach.rate",
   "reach.basin",
-  "reach.viz"
+  "reach.viz",
+  "reach.uq",
+  "reach.forcing"
   # Planned, not yet released: "reach.ensemble", "reach.validate"
 )
 
