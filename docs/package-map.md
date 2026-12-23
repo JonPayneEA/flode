@@ -11,7 +11,7 @@ checked against them.
 
 - **Solid line:** one package calls the other today.
 - **Dashed line:** intended, not connected in code.
-- **Dashed box:** planned, with no repository yet.
+- **Dashed box:** a skeleton, with no functions to use yet.
 
 Arrows show where data or methods go, not which package makes the call.
 
@@ -28,7 +28,7 @@ flowchart LR
   postproc["<b>reach.postproc</b><br/>forecast correction"]
   viz["<b>reach.viz</b><br/>standard charts"]
   network["<b>reach.network</b><br/>river network diagrams"]
-  validate["<b>reach.validate</b><br/>model validation"]:::planned
+  validate["<b>reach.validate</b><br/>model validation"]:::skeleton
 
   utils -->|helpers| io
   uq -->|error maths| rate
@@ -46,7 +46,7 @@ flowchart LR
   hydro -.->|simulated flow| validate
   postproc -.->|corrected flow| validate
 
-  classDef planned stroke-dasharray: 5 5
+  classDef skeleton stroke-dasharray: 5 5
 ```
 
 `flode` installs and loads every package except `reach.validate`. It also calls `reach.utils` for projects, configuration
@@ -55,7 +55,7 @@ and pipelines.
 - `reach.meteo`, `reach.forcing`, `reach.network` and `reach.viz` have no link to any other reach
   package.
 - `reach.basin` mentions `reach.io` only in its help pages.
-- `reach.validate` is planned. It will compare simulated and corrected flow with what was observed.
+- `reach.validate` is a skeleton. It will compare simulated and corrected flow with what was observed.
   Quality control of gauge data stays in `reach.io`.
 - `reach.hydro` builds catchment rainfall itself until `reach.forcing` is connected.
 

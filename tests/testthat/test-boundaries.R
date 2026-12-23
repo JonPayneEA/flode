@@ -71,7 +71,8 @@ test_that("an exception nothing needs is a warning, not a failure", {
   expect_match(result$warnings, "no longer needed")
 })
 
-test_that("the rules cover flode and exactly the packages it installs", {
+# reach.validate is a skeleton: under the rules, but not installed until it has functions.
+test_that("the rules cover flode, the packages it installs and reach.validate", {
   listed <- read.csv(system.file("architecture", "packages.csv", package = "flode"))$package
-  expect_setequal(listed, c("flode", flode_packages()))
+  expect_setequal(listed, c("flode", flode_packages(), "reach.validate"))
 })
