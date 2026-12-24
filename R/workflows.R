@@ -53,7 +53,7 @@
     description = "Check observed series before they are used for modelling.",
     steps = list(
       .step("reach.io",    "Ingest observed flow"),
-      .step("reach.utils", "Run QC checks (gaps, flatlines, bounds, rate of change)"),
+      .step("reach.io",    "Flag suspect values and promote to Silver"),
       .step("reach.hydro", "Calculate flow statistics on the cleaned series")
     )
   ),
