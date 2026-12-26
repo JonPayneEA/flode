@@ -35,6 +35,7 @@ flowchart LR
   io -->|rain, stage and flow| hydro
   rate -->|ratings| hydro
   hydro -->|flow| postproc
+  forcing -->|events, water balance| hydro
 
   io -.->|stage| rate
   io -.->|gauge locations| basin
@@ -52,12 +53,14 @@ flowchart LR
 `flode` installs and loads every package except `reach.validate`. It also calls `reach.utils` for projects, configuration
 and pipelines.
 
-- `reach.meteo`, `reach.forcing`, `reach.network` and `reach.viz` have no link to any other reach
-  package.
+- `reach.meteo`, `reach.network` and `reach.viz` have no link to any other reach package.
+- `reach.forcing` finds the events in a record and checks its water balance and quality flags.
+  `reach.hydro` calls it for these, and draws their plots.
 - `reach.basin` mentions `reach.io` only in its help pages.
 - `reach.validate` is a skeleton. It will compare simulated and corrected flow with what was observed.
   Quality control of gauge data stays in `reach.io`.
-- `reach.hydro` builds catchment rainfall itself until `reach.forcing` is connected.
+- `reach.hydro` builds catchment rainfall itself until the rain comparison moves to
+  `reach.forcing`.
 
 ## Who runs the catchment workflow
 
@@ -75,6 +78,7 @@ the settings files (`new_catchment()` and `set_catchment()`).
 flowchart TB
   flode["<b>flode</b><br/>run_catchment()"]
   flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration<br/>rain comparison and rating review"]
+  hydro --> forcing["<b>reach.forcing</b><br/>events and water balance"]
   hydro --> io[reach.io]
   hydro --> rate[reach.rate]
   hydro --> postproc[reach.postproc]
@@ -83,7 +87,9 @@ flowchart TB
 ### Next
 
 The rain comparison moves to `reach.forcing` and the rating review to `reach.rate`, each with its own
-settings. The rain, rating and PDM packages then never call each other.
+settings. The PDM package still calls `reach.forcing` for events and the water balance, which the rain
+comparison and the calibration both need. Nothing calls back the other way, and the rating review
+stands apart from both.
 
 ```mermaid
 flowchart TB
@@ -92,4 +98,5 @@ flowchart TB
   flode -.-> forcing["<b>reach.forcing</b><br/>rain comparison"]
   flode -.-> rate["<b>reach.rate</b><br/>rating review"]
   flode -.-> postproc["<b>reach.postproc</b><br/>error correction"]
+  hydro -->|events, water balance| forcing
 ```
