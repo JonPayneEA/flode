@@ -28,6 +28,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - GitHub Actions `R-CMD-check` workflow, `_pkgdown.yml` and integration tests for the pipeline runner
 
 ### Changed
+- `reach.hydro` may use `reach.forcing`, which now finds events and checks the water balance; the package map shows it
 - `flode_update()` installs from GitHub by default; the old Git platform install is used only when `repo` is supplied
 - Install hints now suggest `pak::pak()` for reach packages
 
