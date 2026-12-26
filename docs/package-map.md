@@ -33,6 +33,7 @@ flowchart LR
   utils -->|helpers| io
   uq -->|error maths| rate
   io -->|rain, stage and flow| hydro
+  io -->|gauges| forcing
   rate -->|ratings| hydro
   hydro -->|flow| postproc
   forcing -->|events, water balance, rain| hydro
@@ -60,8 +61,8 @@ and pipelines.
 - `reach.basin` mentions `reach.io` only in its help pages.
 - `reach.validate` is a skeleton. It will compare simulated and corrected flow with what was observed.
   Quality control of gauge data stays in `reach.io`.
-- `reach.hydro` still runs the rain comparison, with `reach.forcing`'s functions, until
-  `compare_rain()` moves there too.
+- `reach.forcing` runs the rain comparison, `compare_rain()`. It asks `reach.io` for gauges when the
+  settings say so, and reads your own files when they do not.
 
 ## Who runs the catchment workflow
 
@@ -72,23 +73,23 @@ below it. `reach.utils` holds what every step shares: writing its hand-off, and
 
 ### Today
 
-`reach.hydro` still holds every step, with the rain comparison and the rating review among them, and
-the settings files (`new_catchment()` and `set_catchment()`).
+`reach.forcing` holds the rain comparison. `reach.hydro` still holds the other steps, the rating
+review among them, and sets up the settings files (`new_catchment()` and `set_catchment()`).
 
 ```mermaid
 flowchart TB
   flode["<b>flode</b><br/>run_catchment()"]
-  flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration<br/>rain comparison and rating review"]
-  hydro --> forcing["<b>reach.forcing</b><br/>events, water balance<br/>rain merging and checks"]
-  hydro --> io[reach.io]
+  flode --> forcing["<b>reach.forcing</b><br/>rain comparison<br/>events, water balance"]
+  flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration<br/>rating review"]
+  hydro --> forcing
+  forcing --> io[reach.io]
   hydro --> rate[reach.rate]
   hydro --> postproc[reach.postproc]
 ```
 
 ### Next
 
-The rain comparison moves to `reach.forcing` and the rating review to `reach.rate`, each with its own
-settings. The PDM package still calls `reach.forcing` for events and the water balance, which the rain
+The rating review moves to `reach.rate`, with its own settings. The PDM package still calls `reach.forcing` for events and the water balance, which the rain
 comparison and the calibration both need. Nothing calls back the other way, and the rating review
 stands apart from both.
 
@@ -96,7 +97,7 @@ stands apart from both.
 flowchart TB
   flode["<b>flode</b><br/>run_catchment()"]
   flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration"]
-  flode -.-> forcing["<b>reach.forcing</b><br/>rain comparison"]
+  flode --> forcing["<b>reach.forcing</b><br/>rain comparison"]
   flode -.-> rate["<b>reach.rate</b><br/>rating review"]
   flode -.-> postproc["<b>reach.postproc</b><br/>error correction"]
   hydro -->|events, water balance| forcing
