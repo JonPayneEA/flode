@@ -23,7 +23,7 @@ out, with why) and \code{stopped} (\code{NULL}, or the module it stopped after a
 Reads \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}, runs the first module that has not run or is out of
 date, and repeats until every module is done or a person has to decide. It runs the same
 functions as running each module by hand (\code{\link[reach.hydro:review_rating]{reach.hydro::review_rating()}},
-\code{\link[reach.hydro:compare_rain]{reach.hydro::compare_rain()}}, \code{\link[reach.hydro:check_record]{reach.hydro::check_record()}},
+\code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}}, \code{\link[reach.hydro:check_record]{reach.hydro::check_record()}},
 \code{\link[reach.hydro:calibrate_site]{reach.hydro::calibrate_site()}}, \code{\link[reach.hydro:diagnose_site]{reach.hydro::diagnose_site()}},
 \code{\link[reach.hydro:input_uncertainty]{reach.hydro::input_uncertainty()}} and \code{\link[reach.hydro:postprocess_site]{reach.hydro::postprocess_site()}}), so nothing it does
 is different, only joined up. A module is out of date when an earlier one it read has been

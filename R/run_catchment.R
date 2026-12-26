@@ -10,7 +10,7 @@
 # Inputs: a catchment's folder (reach.hydro::new_catchment()) with its settings
 #         files and data
 # Outputs: the modules' own folders, index.md, and a pdm_catchment_run
-# Dependencies: reach.utils, reach.hydro, reach.postproc (optional), yaml
+# Dependencies: reach.utils, reach.hydro, reach.forcing, reach.postproc (optional), yaml
 # =============================================================================
 
 .check <- function(ok, message) if (!isTRUE(ok)) stop(message, call. = FALSE)
@@ -28,7 +28,7 @@
 #' Reads [reach.utils::catchment_status()], runs the first module that has not run or is out of
 #' date, and repeats until every module is done or a person has to decide. It runs the same
 #' functions as running each module by hand ([reach.hydro::review_rating()],
-#' [reach.hydro::compare_rain()], [reach.hydro::check_record()],
+#' [reach.forcing::compare_rain()], [reach.hydro::check_record()],
 #' [reach.hydro::calibrate_site()], [reach.hydro::diagnose_site()],
 #' [reach.hydro::input_uncertainty()] and [reach.hydro::postprocess_site()]), so nothing it does
 #' is different, only joined up. A module is out of date when an earlier one it read has been
@@ -175,7 +175,7 @@ run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
   site <- file.path(folder, "site.yml")
   switch(module,
          "2_rating" = reach.hydro::review_rating(folder),
-         "1_rain" = reach.hydro::compare_rain(file.path(folder, "rain.yml")),
+         "1_rain" = reach.forcing::compare_rain(file.path(folder, "rain.yml")),
          "3_checks" = reach.hydro::check_record(site),
          "4_calibration" = .run_calibration(site),
          "5_diagnostics" = reach.hydro::diagnose_site(site),

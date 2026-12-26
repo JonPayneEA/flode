@@ -28,6 +28,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - GitHub Actions `R-CMD-check` workflow, `_pkgdown.yml` and integration tests for the pipeline runner
 
 ### Changed
+- `run_catchment()` calls `compare_rain()` from `reach.forcing`, where it now lives; the package map shows it
 - `reach.forcing` may use `reach.io`, for `compare_rain()` to fetch rain gauges
 - `reach.hydro` may use `reach.forcing`, which now finds events and checks the water balance; the package map shows it
 - The package map shows the rain merging, H19 and gauge checks in `reach.forcing`
