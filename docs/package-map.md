@@ -35,7 +35,7 @@ flowchart LR
   io -->|rain, stage and flow| hydro
   rate -->|ratings| hydro
   hydro -->|flow| postproc
-  forcing -->|events, water balance| hydro
+  forcing -->|events, water balance, rain| hydro
 
   io -.->|stage| rate
   io -.->|gauge locations| basin
@@ -56,11 +56,12 @@ and pipelines.
 - `reach.meteo`, `reach.network` and `reach.viz` have no link to any other reach package.
 - `reach.forcing` finds the events in a record and checks its water balance and quality flags.
   `reach.hydro` calls it for these, and draws their plots.
+- `reach.forcing` also merges gauges with radar, reads H19, and checks gauges, radar and evaporation.
 - `reach.basin` mentions `reach.io` only in its help pages.
 - `reach.validate` is a skeleton. It will compare simulated and corrected flow with what was observed.
   Quality control of gauge data stays in `reach.io`.
-- `reach.hydro` builds catchment rainfall itself until the rain comparison moves to
-  `reach.forcing`.
+- `reach.hydro` still runs the rain comparison, with `reach.forcing`'s functions, until
+  `compare_rain()` moves there too.
 
 ## Who runs the catchment workflow
 
@@ -78,7 +79,7 @@ the settings files (`new_catchment()` and `set_catchment()`).
 flowchart TB
   flode["<b>flode</b><br/>run_catchment()"]
   flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration<br/>rain comparison and rating review"]
-  hydro --> forcing["<b>reach.forcing</b><br/>events and water balance"]
+  hydro --> forcing["<b>reach.forcing</b><br/>events, water balance<br/>rain merging and checks"]
   hydro --> io[reach.io]
   hydro --> rate[reach.rate]
   hydro --> postproc[reach.postproc]
