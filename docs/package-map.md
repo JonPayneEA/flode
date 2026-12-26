@@ -61,30 +61,35 @@ and pipelines.
 
 ## Who runs the catchment workflow
 
+`flode` runs it. `run_catchment()` reads what each step has left in the catchment's folder, runs the
+next one, and stops where a person has to decide. The steps themselves are functions in the packages
+below it. `reach.utils` holds what every step shares: writing its hand-off, and
+`catchment_status()`, which says what has run and what is out of date.
+
 ### Today
 
-`reach.hydro` holds the PDM, the rain comparison and the workflow that joins them up, so using the
-workflow means going through the PDM package.
+`reach.hydro` still holds every step, with the rain comparison and the rating review among them, and
+the settings files (`new_catchment()` and `set_catchment()`).
 
 ```mermaid
 flowchart TB
-  hydro["<b>reach.hydro</b><br/>runs the catchment workflow<br/>PDM, calibration and the rain comparison"]
+  flode["<b>flode</b><br/>run_catchment()"]
+  flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration<br/>rain comparison and rating review"]
   hydro --> io[reach.io]
   hydro --> rate[reach.rate]
   hydro --> postproc[reach.postproc]
 ```
 
-### Proposed
+### Next
 
-This is a proposal, not yet agreed. The workflow moves to `flode` and the rain comparison to
-`reach.forcing`. The rain, rating and PDM packages then never call each other.
+The rain comparison moves to `reach.forcing` and the rating review to `reach.rate`, each with its own
+settings. The rain, rating and PDM packages then never call each other.
 
 ```mermaid
 flowchart TB
-  flode["<b>flode</b><br/>runs the catchment workflow"]
-  flode -.-> io[reach.io]
-  flode -.-> rate[reach.rate]
-  flode -.-> forcing[reach.forcing]
-  flode -.-> hydro[reach.hydro]
-  flode -.-> postproc[reach.postproc]
+  flode["<b>flode</b><br/>run_catchment()"]
+  flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration"]
+  flode -.-> forcing["<b>reach.forcing</b><br/>rain comparison"]
+  flode -.-> rate["<b>reach.rate</b><br/>rating review"]
+  flode -.-> postproc["<b>reach.postproc</b><br/>error correction"]
 ```

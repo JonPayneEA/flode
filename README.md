@@ -130,6 +130,7 @@ flowchart LR
 
 | Function | What it does |
 |---|---|
+| `run_catchment()` | Run a catchment from its folder: rating, rain, checks, calibration and the rest, stopping where you must read or decide |
 | `flode_use_project()` | Scaffold a project with `reach.utils::create_project()` and a starter script for a chosen workflow |
 | `flode_workflows()` / `flode_workflow()` | List the example workflows, or print one (optionally as Mermaid) |
 | `flode_workflow_run()` / `flode_activities()` | Run a `pipeline.yml` through `reach.utils::run_pipeline()` (with `dry_run` checking), and list the activities the packages register |
