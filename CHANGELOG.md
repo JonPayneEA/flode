@@ -10,6 +10,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- `run_catchment()` runs a catchment's modules in order, stopping where a person has to decide. It comes from `reach.hydro` and works as before
 - `reach.meteo`, `reach.network`, `reach.postproc`, `reach.rate` and `reach.basin` added to the core sub-packages
 - `flode_use_project()` scaffolds a project via `reach.utils::create_project()` with a starter workflow script
 - `flode_workflows()` and `flode_workflow()` list and print example workflows (console or Mermaid)

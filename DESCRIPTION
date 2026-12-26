@@ -17,9 +17,9 @@ RoxygenNote: 7.3.3
 Depends:
     R (>= 4.2.0)
 Imports:
-    reach.utils,
+    reach.utils (>= 0.4.0),
     reach.io,
-    reach.hydro,
+    reach.hydro (>= 0.78.0),
     reach.meteo,
     reach.network,
     reach.postproc,
