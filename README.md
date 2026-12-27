@@ -30,7 +30,7 @@ library(flode)
 | [`reach.rate`](https://github.com/JonPayneEA/reach.rate) | Stage-to-flow transformation (rating curves) |
 | [`reach.basin`](https://github.com/JonPayneEA/reach.basin) | Catchment geometry and gauge weights |
 | [`reach.validate`](https://github.com/JonPayneEA/reach.validate) | Scores of simulated flow and ensembles against what was observed |
-| [`reach.viz`](https://github.com/JonPayneEA/reach.viz) | `theme_flode()`, flow series and ensemble fan plots |
+| [`reach.viz`](https://github.com/JonPayneEA/reach.viz) | The chart style, `theme_flood()` and `flood_colours()`, with flow, ensemble and quality charts |
 
 *Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) will be added once released.*
 

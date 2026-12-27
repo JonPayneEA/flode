@@ -38,6 +38,7 @@ flowchart LR
   hydro -->|flow| postproc
   forcing -->|events, water balance, rain| hydro
   validate -->|scores| hydro
+  viz -->|colours and theme| hydro
 
   io -.->|gauge locations| basin
   basin -->|gauge weights| forcing
@@ -51,7 +52,9 @@ flowchart LR
 `flode` installs and loads every package. It also calls `reach.utils` for projects, configuration
 and pipelines.
 
-- `reach.meteo`, `reach.network` and `reach.viz` have no link to any other reach package.
+- `reach.meteo` and `reach.network` have no link to any other reach package.
+- `reach.viz` holds the chart style. `reach.hydro` takes its colours and theme from it, and keeps its
+  own charts. The other packages have still to change over.
 - `reach.forcing` finds the events in a record and checks its water balance and quality flags.
   `reach.hydro` calls it for these, and draws their plots.
 - `reach.forcing` also merges gauges with radar, reads H19, and checks gauges, radar and evaporation.
