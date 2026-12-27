@@ -10,6 +10,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- `new_catchment()` sets up a catchment's folder and `set_catchment()` changes its settings by name. They come from `reach.hydro` and write the same files, `rating.yml` now from `reach.rate`'s own template
 - `run_catchment()` runs a catchment's modules in order, stopping where a person has to decide. It comes from `reach.hydro` and works as before
 - `reach.meteo`, `reach.network`, `reach.postproc`, `reach.rate` and `reach.basin` added to the core sub-packages
 - `flode_use_project()` scaffolds a project via `reach.utils::create_project()` with a starter workflow script
@@ -38,6 +39,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Install hints now suggest `pak::pak()` for reach packages
 
 ### Fixed
+- `set_catchment()` keeps a Windows path as given. A backslash used to leave the settings file unreadable, or be read as a special character
 - `URL:` and `BugReports:` point to `JonPayneEA/flode`
 - Removed unused `rstudioapi` import
 - `Imports:` now uses plain package names; GitHub sources are in `Remotes:`

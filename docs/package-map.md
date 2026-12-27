@@ -68,21 +68,20 @@ and pipelines.
 
 ## Who runs the catchment workflow
 
-`flode` runs it. `run_catchment()` reads what each step has left in the catchment's folder, runs the
-next one, and stops where a person has to decide. The steps themselves are functions in the packages
-below it. `reach.utils` holds what every step shares: writing its hand-off, and
-`catchment_status()`, which says what has run and what is out of date.
+`flode` runs it. `new_catchment()` sets up the catchment's folder, with a settings file for each
+step from the package that reads it, and `set_catchment()` changes a setting by name.
+`run_catchment()` reads what each step has left in the catchment's folder, runs the next one, and
+stops where a person has to decide. The steps themselves are functions in the packages below it.
+`reach.utils` holds what every step shares: writing its hand-off, and `catchment_status()`, which
+says what has run and what is out of date.
 
-### Today
-
-`reach.forcing` holds the rain comparison and `reach.rate` the rating review. `reach.hydro` holds the
-other steps, and sets up the settings files (`new_catchment()` and `set_catchment()`). Each step
-reads what an earlier one left in the folder, through `reach.utils`, so the rain comparison and the
-rating review stand apart from each other and from the PDM.
+`reach.forcing` holds the rain comparison and `reach.rate` the rating review. `reach.hydro` holds
+the other steps. Each step reads what an earlier one left in the folder, through `reach.utils`, so
+the rain comparison and the rating review stand apart from each other and from the PDM.
 
 ```mermaid
 flowchart TB
-  flode["<b>flode</b><br/>run_catchment()"]
+  flode["<b>flode</b><br/>new_catchment()<br/>run_catchment()"]
   flode --> rate["<b>reach.rate</b><br/>rating review"]
   flode --> forcing["<b>reach.forcing</b><br/>rain comparison<br/>events, water balance"]
   flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration"]
@@ -92,8 +91,3 @@ flowchart TB
   hydro --> postproc["<b>reach.postproc</b><br/>error correction"]
 ```
 
-### Next
-
-`new_catchment()` and `set_catchment()` move to `flode`, because they write the settings of every
-step, not only the PDM's. Until then `reach.hydro` keeps a copy of `reach.rate`'s settings template,
-and a test here holds the two the same.

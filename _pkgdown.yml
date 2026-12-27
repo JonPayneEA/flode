@@ -10,6 +10,8 @@ reference:
       - flode_conflicts
   - title: Workflows
     contents:
+      - new_catchment
+      - set_catchment
       - run_catchment
       - flode_workflows
       - flode_workflow

@@ -7,7 +7,7 @@
 # Author: Forecasting and Warning Team
 # Created: 2026-12-08
 # Tier: 1
-# Inputs: a catchment's folder (reach.hydro::new_catchment()) with its settings
+# Inputs: a catchment's folder (new_catchment()) with its settings
 #         files and data
 # Outputs: the modules' own folders, index.md, and a pdm_catchment_run
 # Dependencies: reach.utils, reach.hydro, reach.forcing, reach.postproc (optional), yaml
@@ -61,19 +61,19 @@
 #' `1_rain` and `rating.yml` for `2_rating`. `7_postprocessing` runs only when
 #' reach.postproc is installed and `postprocess` is `TRUE`.
 #'
-#' @param folder A catchment's folder, from [reach.hydro::new_catchment()], holding `site.yml`.
+#' @param folder A catchment's folder, from [new_catchment()], holding `site.yml`.
 #' @param proceed `FALSE` (the default) stops at every gate. `TRUE` runs through them all. Or
 #'   the names of the gates to run through: any of `"rain"`, `"rating"` and `"checks"`.
 #' @param postprocess Run `7_postprocessing` when reach.postproc is installed.
 #' @return A `pdm_catchment_run`, invisibly: `status` (the [reach.utils::catchment_status()]
 #'   table at the end), `ran` (the modules run in this call, in order), `skipped` (modules left
 #'   out, with why) and `stopped` (`NULL`, or the module it stopped after and `why`).
-#' @seealso [reach.hydro::new_catchment()], [reach.utils::catchment_status()]
+#' @seealso [new_catchment()], [set_catchment()], [reach.utils::catchment_status()]
 #' @export
 #' @examples
 #' \donttest{
 #' folder <- file.path(tempdir(), "run_catchment_example")
-#' reach.hydro::new_catchment(folder, practice = TRUE)
+#' new_catchment(folder, practice = TRUE)
 #' run_catchment(folder)          # runs until the first gate and says what to read
 #' }
 run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
