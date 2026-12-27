@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test_rating_review
-# Description:  The rating review where the packages meet: the settings file new_catchment()
-#               writes, and the review of the practice catchment
+# Description:  The rating review where the packages meet: rain.yml refusing its settings, and the
+#               review of the practice catchment
 # Flode Module: flode
 # Author:       Forecasting and Warning Team
 # Created:      2026-12-27
@@ -11,11 +11,7 @@
 # Dependencies: testthat, yaml
 # ============================================================ #
 
-test_that("new_catchment() writes the rating settings reach.rate reads", {
-  # reach.hydro keeps a copy of reach.rate's template until new_catchment() moves here.
-  template <- function(package) readLines(system.file("examples", "rating.yml", package = package))
-  expect_identical(template("reach.hydro"), template("reach.rate"))
-  # rain.yml takes none of them.
+test_that("rain.yml takes none of the rating's settings", {
   rain <- reach.forcing::read_rain_settings(
     system.file("examples", "rain.yml", package = "reach.forcing"))
   rain$top_stage_m <- 1.2
@@ -26,7 +22,7 @@ test_that("the review of the practice catchment finds the gaugings above the rat
   skip_on_cran()
   folder <- tempfile("catchment-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  suppressMessages(reach.hydro::new_catchment(folder, practice = TRUE))
+  suppressMessages(new_catchment(folder, practice = TRUE))
   s <- reach.rate::read_rating_settings(folder)
   expect_identical(s$stage_file, "stage.csv")
   expect_identical(s$flow_file, "flow_15min.csv")

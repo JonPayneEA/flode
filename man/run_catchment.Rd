@@ -7,7 +7,7 @@
 run_catchment(folder, proceed = FALSE, postprocess = TRUE)
 }
 \arguments{
-\item{folder}{A catchment's folder, from \code{\link[reach.hydro:new_catchment]{reach.hydro::new_catchment()}}, holding \code{site.yml}.}
+\item{folder}{A catchment's folder, from \code{\link[=new_catchment]{new_catchment()}}, holding \code{site.yml}.}
 
 \item{proceed}{\code{FALSE} (the default) stops at every gate. \code{TRUE} runs through them all. Or
 the names of the gates to run through: any of \code{"rain"}, \code{"rating"} and \code{"checks"}.}
@@ -62,10 +62,10 @@ reach.postproc is installed and \code{postprocess} is \code{TRUE}.
 \examples{
 \donttest{
 folder <- file.path(tempdir(), "run_catchment_example")
-reach.hydro::new_catchment(folder, practice = TRUE)
+new_catchment(folder, practice = TRUE)
 run_catchment(folder)          # runs until the first gate and says what to read
 }
 }
 \seealso{
-\code{\link[reach.hydro:new_catchment]{reach.hydro::new_catchment()}}, \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}
+\code{\link[=new_catchment]{new_catchment()}}, \code{\link[=set_catchment]{set_catchment()}}, \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}
 }
