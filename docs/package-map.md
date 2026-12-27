@@ -11,7 +11,6 @@ checked against them.
 
 - **Solid line:** one package calls the other today.
 - **Dashed line:** intended, not connected in code.
-- **Dashed box:** a skeleton, with no functions to use yet.
 
 Arrows show where data or methods go, not which package makes the call.
 
@@ -28,7 +27,7 @@ flowchart LR
   postproc["<b>reach.postproc</b><br/>forecast correction"]
   viz["<b>reach.viz</b><br/>standard charts"]
   network["<b>reach.network</b><br/>river network diagrams"]
-  validate["<b>reach.validate</b><br/>model validation"]:::skeleton
+  validate["<b>reach.validate</b><br/>scores against observed flow"]
 
   utils -->|helpers| io
   uq -->|error maths| rate
@@ -38,6 +37,7 @@ flowchart LR
   rate -->|ratings| hydro
   hydro -->|flow| postproc
   forcing -->|events, water balance, rain| hydro
+  validate -->|scores| hydro
 
   io -.->|gauge locations| basin
   basin -->|gauge weights| forcing
@@ -45,13 +45,10 @@ flowchart LR
   forcing -.->|catchment rain| hydro
   postproc -.->|series to plot| viz
   io -.->|observed flow| validate
-  hydro -.->|simulated flow| validate
   postproc -.->|corrected flow| validate
-
-  classDef skeleton stroke-dasharray: 5 5
 ```
 
-`flode` installs and loads every package except `reach.validate`. It also calls `reach.utils` for projects, configuration
+`flode` installs and loads every package. It also calls `reach.utils` for projects, configuration
 and pipelines.
 
 - `reach.meteo`, `reach.network` and `reach.viz` have no link to any other reach package.
@@ -62,8 +59,8 @@ and pipelines.
   `FlodeGaugeWeights` object, which is a named numeric vector, so `areal_rainfall()`,
   `operational_rain()` and your own code take it as it is.
 - `reach.basin` mentions `reach.io` only in its help pages.
-- `reach.validate` is a skeleton. It will compare simulated and corrected flow with what was observed.
-  Quality control of gauge data stays in `reach.io`.
+- `reach.validate` holds the general scores of simulated flow and ensembles, such as `nse()` and
+  `ensemble_scores()`. `reach.hydro` uses them, and keeps the objectives it calibrates to. Quality control of gauge data stays in `reach.io`.
 - `reach.forcing` runs the rain comparison, `compare_rain()`. It asks `reach.io` for gauges when the
   settings say so, and reads your own files when they do not.
 - `reach.rate` runs the rating review, `review_rating()`. It asks `reach.io` for stage in the same
@@ -89,6 +86,7 @@ flowchart TB
   flode --> forcing["<b>reach.forcing</b><br/>rain comparison<br/>events, water balance"]
   flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration"]
   hydro -->|events, water balance| forcing
+  hydro -->|scores| validate[reach.validate]
   forcing --> io[reach.io]
   forcing -->|gauge weights| basin[reach.basin]
   rate --> io

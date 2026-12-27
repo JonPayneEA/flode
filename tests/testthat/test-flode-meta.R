@@ -14,7 +14,8 @@ test_that("flode_packages() returns the expected sub-packages", {
     "reach.basin",
     "reach.viz",
     "reach.uq",
-    "reach.forcing"
+    "reach.forcing",
+    "reach.validate"
   ) %in% pkgs))
 })
 

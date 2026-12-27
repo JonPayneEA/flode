@@ -29,9 +29,10 @@ library(flode)
 | [`reach.postproc`](https://github.com/JonPayneEA/reach.postproc) | Forecast post-processing, e.g. ARMA correction |
 | [`reach.rate`](https://github.com/JonPayneEA/reach.rate) | Stage-to-flow transformation (rating curves) |
 | [`reach.basin`](https://github.com/JonPayneEA/reach.basin) | Catchment geometry and gauge weights |
+| [`reach.validate`](https://github.com/JonPayneEA/reach.validate) | Scores of simulated flow and ensembles against what was observed |
 | [`reach.viz`](https://github.com/JonPayneEA/reach.viz) | `theme_flode()`, flow series and ensemble fan plots |
 
-*Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) and [`reach.validate`](https://github.com/JonPayneEA/reach.validate) (model validation; the repository holds a skeleton) will be added once released.*
+*Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) will be added once released.*
 
 [How the packages connect](docs/package-map.md) shows which of them call each other today.
 

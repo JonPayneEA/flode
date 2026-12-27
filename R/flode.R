@@ -7,7 +7,7 @@
 # Tier: 1
 # Dependencies: reach.utils, reach.io, reach.hydro, reach.meteo, reach.network,
 #               reach.postproc, reach.rate, reach.basin, reach.viz, reach.uq,
-#               reach.forcing, cli
+#               reach.forcing, reach.validate, cli
 # =============================================================================
 
 #' @keywords internal
@@ -20,6 +20,7 @@
 .flode_packages <- c(
   "reach.utils",
   "reach.io",
+  "reach.validate",
   "reach.hydro",
   "reach.meteo",
   "reach.network",
@@ -29,7 +30,7 @@
   "reach.viz",
   "reach.uq",
   "reach.forcing"
-  # Planned, not yet released: "reach.ensemble", "reach.validate"
+  # Planned, not yet released: "reach.ensemble"
 )
 
 # .onAttach runs when the user calls library(flode)
