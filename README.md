@@ -28,7 +28,7 @@ library(flode)
 | [`reach.network`](https://github.com/JonPayneEA/reach.network) | River network tools |
 | [`reach.postproc`](https://github.com/JonPayneEA/reach.postproc) | Forecast post-processing, e.g. ARMA correction |
 | [`reach.rate`](https://github.com/JonPayneEA/reach.rate) | Stage-to-flow transformation (rating curves) |
-| [`reach.basin`](https://github.com/JonPayneEA/reach.basin) | Thiessen polygons and catchment-weighted rainfall |
+| [`reach.basin`](https://github.com/JonPayneEA/reach.basin) | Catchment geometry and gauge weights |
 | [`reach.viz`](https://github.com/JonPayneEA/reach.viz) | `theme_flode()`, flow series and ensemble fan plots |
 
 *Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) and [`reach.validate`](https://github.com/JonPayneEA/reach.validate) (model validation; the repository holds a skeleton) will be added once released.*
@@ -61,7 +61,7 @@ flowchart LR
 
   subgraph Transformations
     rate["<b>reach.rate</b><br/>Stage to flow transformation"]
-    basin["<b>reach.basin</b><br/>Create Thiessen polygons,<br/>calculate weighted rainfall"]
+    basin["<b>reach.basin, reach.forcing</b><br/>Weight the gauges by Thiessen polygon,<br/>calculate weighted rainfall"]
   end
 
   hydro["<b>reach.hydro</b><br/>Snowpack then PDM"]
@@ -87,8 +87,8 @@ flowchart LR
 flowchart LR
   S1["<b>reach.io</b><br/>Ingest rain gauge observations"]
   S2["<b>reach.meteo</b><br/>Ingest radar observations"]
-  S3["<b>reach.basin</b><br/>Create Thiessen polygons"]
-  S4["<b>reach.basin</b><br/>Calculate weighted rainfall"]
+  S3["<b>reach.basin</b><br/>Weight the gauges by Thiessen polygon"]
+  S4["<b>reach.forcing</b><br/>Calculate weighted rainfall"]
   S1 --> S3
   S2 --> S3
   S3 --> S4

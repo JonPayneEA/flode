@@ -40,7 +40,7 @@ flowchart LR
   forcing -->|events, water balance, rain| hydro
 
   io -.->|gauge locations| basin
-  basin -.->|boundaries| forcing
+  basin -->|gauge weights| forcing
   meteo -.->|rain| forcing
   forcing -.->|catchment rain| hydro
   postproc -.->|series to plot| viz
@@ -58,6 +58,9 @@ and pipelines.
 - `reach.forcing` finds the events in a record and checks its water balance and quality flags.
   `reach.hydro` calls it for these, and draws their plots.
 - `reach.forcing` also merges gauges with radar, reads H19, and checks gauges, radar and evaporation.
+- `reach.basin` sets gauge weights and `reach.forcing` applies them. `thiessen_weights()` returns a
+  `FlodeGaugeWeights` object, which is a named numeric vector, so `areal_rainfall()`,
+  `operational_rain()` and your own code take it as it is.
 - `reach.basin` mentions `reach.io` only in its help pages.
 - `reach.validate` is a skeleton. It will compare simulated and corrected flow with what was observed.
   Quality control of gauge data stays in `reach.io`.
@@ -87,6 +90,7 @@ flowchart TB
   flode --> hydro["<b>reach.hydro</b><br/>PDM and calibration"]
   hydro -->|events, water balance| forcing
   forcing --> io[reach.io]
+  forcing -->|gauge weights| basin[reach.basin]
   rate --> io
   hydro --> postproc["<b>reach.postproc</b><br/>error correction"]
 ```
