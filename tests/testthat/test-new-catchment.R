@@ -18,7 +18,7 @@ test_that("new_catchment() sets up the settings and the data, and never overwrit
   expect_true(all(file.exists(file.path(folder, c("rain.yml", "site.yml", "data/README.txt")))))
   # rain.yml writes to the rain module; site.yml gives no rain, so it takes 1_rain's.
   expect_identical(reach.forcing::read_rain_settings(folder)$output_folder,
-                   file.path(normalizePath(folder), "1_rain"))
+                   file.path(normalizePath(folder, winslash = "/"), "1_rain"))
   site <- yaml::read_yaml(file.path(folder, "site.yml"))
   expect_null(site$data$rain)
   expect_null(site$rain_comparison)
