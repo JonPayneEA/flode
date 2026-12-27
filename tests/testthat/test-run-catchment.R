@@ -44,6 +44,8 @@ mock_modules <- function(folder, calls, action_needed = FALSE, candidate = TRUE,
       follow_up = list(action_needed = action_needed, verdict = "fit a candidate rating",
                        why = "the top is untested"), folder = file.path(folder, "2_rating")),
       class = "pdm_rating_review")),
+    .package = "reach.rate", .env = env)
+  testthat::local_mocked_bindings(
     check_record = function(...) {
       calls$ran <- c(calls$ran, "3_checks")
       stamp(folder, "3_checks", extra = list(stops = as.list(calls$stops),
