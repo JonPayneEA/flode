@@ -29,6 +29,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - GitHub Actions `R-CMD-check` workflow, `_pkgdown.yml` and integration tests for the pipeline runner
 
 ### Changed
+- `reach.rate` is the only owner of rating curves. `reach.io` no longer exports any rating functions, so the boundary rules have no exceptions left
 - `run_catchment()` calls `review_rating()` from `reach.rate`, where it now lives; `reach.hydro` no longer uses `reach.rate`, and its exception to the boundary rules is gone
 - `reach.rate` may use `reach.io`, for the rating review to download stage
 - `run_catchment()` calls `compare_rain()` from `reach.forcing`, where it now lives; the package map shows it

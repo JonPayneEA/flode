@@ -1,3 +1,1 @@
 rule,package,detail,reason,ends_when
-duplicate_export,reach.io reach.rate,apply_rating,rating code exists in both packages,reach.rate is the only owner of ratings
-duplicate_export,reach.io reach.rate,check_limb_continuity,rating code exists in both packages,reach.rate is the only owner of ratings
