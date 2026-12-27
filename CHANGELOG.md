@@ -28,6 +28,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - GitHub Actions `R-CMD-check` workflow, `_pkgdown.yml` and integration tests for the pipeline runner
 
 ### Changed
+- `run_catchment()` calls `review_rating()` from `reach.rate`, where it now lives; `reach.hydro` no longer uses `reach.rate`, and its exception to the boundary rules is gone
 - `reach.rate` may use `reach.io`, for the rating review to download stage
 - `run_catchment()` calls `compare_rain()` from `reach.forcing`, where it now lives; the package map shows it
 - `reach.forcing` may use `reach.io`, for `compare_rain()` to fetch rain gauges

@@ -27,7 +27,7 @@
 #'
 #' Reads [reach.utils::catchment_status()], runs the first module that has not run or is out of
 #' date, and repeats until every module is done or a person has to decide. It runs the same
-#' functions as running each module by hand ([reach.hydro::review_rating()],
+#' functions as running each module by hand ([reach.rate::review_rating()],
 #' [reach.forcing::compare_rain()], [reach.hydro::check_record()],
 #' [reach.hydro::calibrate_site()], [reach.hydro::diagnose_site()],
 #' [reach.hydro::input_uncertainty()] and [reach.hydro::postprocess_site()]), so nothing it does
@@ -174,7 +174,7 @@ run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
 .run_module <- function(folder, module) {
   site <- file.path(folder, "site.yml")
   switch(module,
-         "2_rating" = reach.hydro::review_rating(folder),
+         "2_rating" = reach.rate::review_rating(folder),
          "1_rain" = reach.forcing::compare_rain(file.path(folder, "rain.yml")),
          "3_checks" = reach.hydro::check_record(site),
          "4_calibration" = .run_calibration(site),
