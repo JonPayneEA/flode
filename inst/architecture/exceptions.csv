@@ -1,9 +1,1 @@
 rule,package,detail,reason,ends_when
-duplicate_export,reach.hydro reach.validate,nse,the general scores are moving,reach.hydro drops its copy
-duplicate_export,reach.hydro reach.validate,kge,the general scores are moving,reach.hydro drops its copy
-duplicate_export,reach.hydro reach.validate,pbias,the general scores are moving,reach.hydro drops its copy
-duplicate_export,reach.hydro reach.validate,far,the general scores are moving,reach.hydro drops its copy
-duplicate_export,reach.hydro reach.validate,gof_metrics,the general scores are moving,reach.hydro drops its copy
-duplicate_export,reach.hydro reach.validate,crps_ensemble,the general scores are moving,reach.hydro drops its copy
-duplicate_export,reach.hydro reach.validate,brier_score,the general scores are moving,reach.hydro drops its copy
-duplicate_export,reach.hydro reach.validate,ensemble_scores,the general scores are moving,reach.hydro drops its copy

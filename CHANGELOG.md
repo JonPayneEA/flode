@@ -29,7 +29,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - GitHub Actions `R-CMD-check` workflow, `_pkgdown.yml` and integration tests for the pipeline runner
 
 ### Changed
-- `reach.validate` joins the sub-packages, with the general scores from `reach.hydro`, which now uses it. The boundary rules have an exception for each score until `reach.hydro` drops its copy
+- `reach.validate` joins the sub-packages, with the general scores from `reach.hydro`, which now uses it
 - `reach.forcing` may use `reach.basin`, which works out the gauge weights that `reach.forcing` applies; the package map shows it
 - `reach.rate` is the only owner of rating curves. `reach.io` no longer exports any rating functions, so the boundary rules have no exceptions left
 - `run_catchment()` calls `review_rating()` from `reach.rate`, where it now lives; `reach.hydro` no longer uses `reach.rate`, and its exception to the boundary rules is gone
