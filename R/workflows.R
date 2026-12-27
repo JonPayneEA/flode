@@ -23,7 +23,8 @@
       .step("reach.io",       "Ingest observed rainfall, flow and stage"),
       .step("reach.meteo",    "Ingest radar, temperature, MOSES PE and NWP"),
       .step("reach.rate",     "Transform stage to flow"),
-      .step("reach.basin",    "Create Thiessen polygons and calculate weighted rainfall"),
+      .step("reach.basin",    "Weight the gauges by Thiessen polygon"),
+      .step("reach.forcing",  "Calculate weighted rainfall"),
       .step("reach.hydro",    "Run Snowpack then PDM"),
       .step("reach.postproc", "Apply ARMA correction"),
       .step("reach.validate", "Assess model performance")
@@ -35,8 +36,8 @@
     steps = list(
       .step("reach.io",    "Ingest rain gauge observations"),
       .step("reach.meteo", "Ingest radar observations"),
-      .step("reach.basin", "Create Thiessen polygons"),
-      .step("reach.basin", "Calculate weighted rainfall")
+      .step("reach.basin", "Weight the gauges by Thiessen polygon"),
+      .step("reach.forcing", "Calculate weighted rainfall")
     )
   ),
   rating_conversion = list(
