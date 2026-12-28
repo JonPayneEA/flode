@@ -1,7 +1,4 @@
 rule,package,detail,ends_when
-pair,reach.hydro,pdm_flood_diagnostics,the missing method is added
-pair,reach.hydro,pdm_responses,the missing method is added
-pair,reach.validate,ensemble_scores,the missing method is added
 name,reach.utils,pdm_catchment_status,not planned: older names stay
 name,reach.utils,pdm_rating_follow_up,not planned: older names stay
 name,reach.utils,pdm_record_summary,not planned: older names stay
