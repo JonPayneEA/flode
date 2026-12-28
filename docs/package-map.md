@@ -38,6 +38,7 @@ flowchart LR
   hydro -->|flow| postproc
   forcing -->|events, water balance, rain| hydro
   validate -->|scores| hydro
+  viz -->|colours and theme| io
   viz -->|colours and theme| hydro
   viz -->|colours and theme| forcing
   viz -->|colours and theme| rate
@@ -61,7 +62,7 @@ and pipelines.
 
 - `reach.meteo` and `reach.network` use no other reach package but `reach.viz`.
 - `reach.viz` holds the chart style. Every package that draws charts takes its colours and theme
-  from it and keeps its own charts, except `reach.io`: its two are to move into `reach.viz`.
+  from it and keeps its own charts.
 - `reach.forcing` finds the events in a record and checks its water balance and quality flags.
   `reach.hydro` calls it for these, and draws their plots.
 - `reach.forcing` also merges gauges with radar, reads H19, and checks gauges, radar and evaporation.
