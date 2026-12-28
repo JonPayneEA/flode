@@ -3,12 +3,12 @@ reach.utils,
 reach.uq,reach.utils
 reach.viz,reach.utils
 reach.io,reach.utils
-reach.meteo,reach.utils
-reach.basin,reach.utils reach.io
-reach.network,reach.utils
+reach.meteo,reach.utils reach.viz
+reach.basin,reach.utils reach.io reach.viz
+reach.network,reach.utils reach.viz
 reach.forcing,reach.utils reach.io reach.basin reach.viz
 reach.rate,reach.utils reach.uq reach.io reach.viz
-reach.postproc,reach.utils
+reach.postproc,reach.utils reach.viz
 reach.hydro,reach.utils reach.io reach.postproc reach.forcing reach.validate reach.viz
-reach.validate,reach.utils
+reach.validate,reach.utils reach.viz
 flode,*
