@@ -2,7 +2,7 @@ package,may_use
 reach.utils,
 reach.uq,reach.utils
 reach.viz,reach.utils
-reach.io,reach.utils
+reach.io,reach.utils reach.viz
 reach.meteo,reach.utils reach.viz
 reach.basin,reach.utils reach.io reach.viz
 reach.network,reach.utils reach.viz
