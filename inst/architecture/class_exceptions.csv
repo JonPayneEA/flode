@@ -1,9 +1,5 @@
 rule,package,detail,ends_when
-text,reach.hydro,reach_io_compat.R,the test uses S7_inherits()
 register,reach.viz,FlodeTheme,the methods go through new_external_generic()
-register,reach.io,FlodeHydroData,the methods go through new_external_generic()
-register,reach.io,FlodePotEvapData,the methods go through new_external_generic()
-register,reach.io,methods_register,.onLoad() calls S7::methods_register()
 register,reach.basin,FlodeGaugeWeights,the methods go through new_external_generic()
 register,reach.rate,FlodeEvidence,the methods go through new_external_generic()
 register,reach.hydro,CatchmentDescriptors,the methods go through new_external_generic()
@@ -50,7 +46,6 @@ print,reach.hydro,KapParams,the class has a print method
 print,reach.hydro,pdm_complexes,the class has a print method
 print,reach.hydro,Pe3Params,the class has a print method
 name,reach.utils,pdm_catchment_status,not planned: older names stay
-name,reach.utils,pdm_hydro_series,not planned: older names stay
 name,reach.utils,pdm_rating_follow_up,not planned: older names stay
 name,reach.utils,pdm_record_summary,not planned: older names stay
 name,reach.uq,uq_budget,not planned: older names stay

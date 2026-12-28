@@ -70,6 +70,9 @@ and pipelines.
 - `reach.basin` sets gauge weights and `reach.forcing` applies them. `thiessen_weights()` returns a
   `FlodeGaugeWeights` object, which is a named numeric vector, so `areal_rainfall()`,
   `operational_rain()` and your own code take it as it is.
+- `reach.utils` holds the classes for a series of rainfall, flow, level or evaporation, such as
+  `FlodeFlow_15min`. `reach.io` and `read_hydro_series()` both return them, and `reach.hydro` and
+  `reach.rate` take either.
 - `reach.basin` mentions `reach.io` only in its help pages.
 - `reach.validate` holds the general scores of simulated flow and ensembles, such as `nse()` and
   `ensemble_scores()`. `reach.hydro` uses them, and keeps the objectives it calibrates to. Quality control of gauge data stays in `reach.io`.
