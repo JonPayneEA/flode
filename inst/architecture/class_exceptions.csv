@@ -1,0 +1,169 @@
+rule,package,detail,ends_when
+owner,reach.hydro,pdm_events,its plots move to reach.forcing
+owner,reach.hydro,pdm_flow_quality,its plots move to reach.forcing
+owner,reach.hydro,pdm_water_balance,its plots move to reach.forcing
+text,reach.hydro,reach_io_compat.R,the test uses S7_inherits()
+register,reach.viz,FlodeTheme,the methods go through new_external_generic()
+register,reach.io,FlodeHydroData,the methods go through new_external_generic()
+register,reach.io,FlodePotEvapData,the methods go through new_external_generic()
+register,reach.io,methods_register,.onLoad() calls S7::methods_register()
+register,reach.basin,FlodeGaugeWeights,the methods go through new_external_generic()
+register,reach.rate,FlodeEvidence,the methods go through new_external_generic()
+register,reach.hydro,CatchmentDescriptors,the methods go through new_external_generic()
+register,reach.hydro,FloodEstimate,the methods go through new_external_generic()
+register,reach.hydro,GaugedStations,the methods go through new_external_generic()
+register,reach.hydro,PooledGrowthCurve,the methods go through new_external_generic()
+register,reach.hydro,PoolingGroup,the methods go through new_external_generic()
+pair,reach.hydro,pdm_flood_diagnostics,the missing method is added
+pair,reach.hydro,pdm_responses,the missing method is added
+pair,reach.validate,ensemble_scores,the missing method is added
+print,reach.utils,pdm_record_summary,the class has a print method
+print,reach.uq,uq_budget,the class has a print method
+print,reach.uq,uq_component,the class has a print method
+print,reach.meteo,reach_meteo_ensemble_file,the class has a print method
+print,reach.meteo,reach_meteo_product,the class has a print method
+print,reach.postproc,AlignedForecastSeries,the class has a print method
+print,reach.postproc,ARAssessment,the class has a print method
+print,reach.postproc,ARForecast,the class has a print method
+print,reach.postproc,ARLeadTimeResult,the class has a print method
+print,reach.postproc,ARMAParameterSet,the class has a print method
+print,reach.postproc,ARMAResponse,the class has a print method
+print,reach.postproc,ARParameterSet,the class has a print method
+print,reach.postproc,CharacteristicRoots,the class has a print method
+print,reach.postproc,et_ar_configuration,the class has a print method
+print,reach.postproc,et_ar_forecast,the class has a print method
+print,reach.postproc,et_ar_trigger,the class has a print method
+print,reach.postproc,tj_ar_forecast,the class has a print method
+print,reach.hydro,FlodeCascadeRouting,the class has a print method
+print,reach.hydro,FlodeDemandRecharge,the class has a print method
+print,reach.hydro,FlodeErrorUpdater,the class has a print method
+print,reach.hydro,FlodeExponentialCapacity,the class has a print method
+print,reach.hydro,FlodeExponentialRouting,the class has a print method
+print,reach.hydro,FlodeExtendedGroundwater,the class has a print method
+print,reach.hydro,FlodeLognormalCapacity,the class has a print method
+print,reach.hydro,FlodeMultiZoneModel,the class has a print method
+print,reach.hydro,FlodeMultiZoneState,the class has a print method
+print,reach.hydro,FlodePackModel,the class has a print method
+print,reach.hydro,FlodePackState,the class has a print method
+print,reach.hydro,FlodeParetoCapacity,the class has a print method
+print,reach.hydro,FlodePdmModel,the class has a print method
+print,reach.hydro,FlodePdmState,the class has a print method
+print,reach.hydro,FlodePowerRouting,the class has a print method
+print,reach.hydro,FlodeRectangularCapacity,the class has a print method
+print,reach.hydro,FlodeSplitRecharge,the class has a print method
+print,reach.hydro,FlodeStandardRecharge,the class has a print method
+print,reach.hydro,FlodeStateUpdater,the class has a print method
+print,reach.hydro,FlodeTriangularCapacity,the class has a print method
+print,reach.hydro,FlodeUnrestrictedSplitRecharge,the class has a print method
+print,reach.hydro,flood_catalogue,the class has a print method
+print,reach.hydro,GevParams,the class has a print method
+print,reach.hydro,GloParams,the class has a print method
+print,reach.hydro,GnoParams,the class has a print method
+print,reach.hydro,GpaParams,the class has a print method
+print,reach.hydro,GumbelParams,the class has a print method
+print,reach.hydro,KapParams,the class has a print method
+print,reach.hydro,pdm_complexes,the class has a print method
+print,reach.hydro,Pe3Params,the class has a print method
+name,reach.utils,pdm_catchment_status,not planned: older names stay
+name,reach.utils,pdm_hydro_series,not planned: older names stay
+name,reach.utils,pdm_rating_follow_up,not planned: older names stay
+name,reach.utils,pdm_record_summary,not planned: older names stay
+name,reach.uq,uq_budget,not planned: older names stay
+name,reach.uq,uq_component,not planned: older names stay
+name,reach.uq,uq_interval,not planned: older names stay
+name,reach.uq,uq_log_residuals,not planned: older names stay
+name,reach.uq,uq_profile,not planned: older names stay
+name,reach.uq,uq_quantity,not planned: older names stay
+name,reach.uq,uq_result,not planned: older names stay
+name,reach.meteo,reach_meteo_catalogue,not planned: older names stay
+name,reach.meteo,reach_meteo_dispatches,not planned: older names stay
+name,reach.meteo,reach_meteo_ensemble_file,not planned: older names stay
+name,reach.meteo,reach_meteo_product,not planned: older names stay
+name,reach.meteo,reach_meteo_request,not planned: older names stay
+name,reach.forcing,pdm_balance_diagnosis,not planned: older names stay
+name,reach.forcing,pdm_calibration_inputs,not planned: older names stay
+name,reach.forcing,pdm_clock_check,not planned: older names stay
+name,reach.forcing,pdm_events,not planned: older names stay
+name,reach.forcing,pdm_flow_quality,not planned: older names stay
+name,reach.forcing,pdm_gauge_response,not planned: older names stay
+name,reach.forcing,pdm_gauge_search,not planned: older names stay
+name,reach.forcing,pdm_h19,not planned: older names stay
+name,reach.forcing,pdm_h19_layouts,not planned: older names stay
+name,reach.forcing,pdm_lta_grid,not planned: older names stay
+name,reach.forcing,pdm_pet_check,not planned: older names stay
+name,reach.forcing,pdm_radar_layouts,not planned: older names stay
+name,reach.forcing,pdm_radar_season,not planned: older names stay
+name,reach.forcing,pdm_rain_comparison,not planned: older names stay
+name,reach.forcing,pdm_rain_settings,not planned: older names stay
+name,reach.forcing,pdm_rainfall,not planned: older names stay
+name,reach.forcing,pdm_season_factor_test,not planned: older names stay
+name,reach.forcing,pdm_variogram,not planned: older names stay
+name,reach.forcing,pdm_water_balance,not planned: older names stay
+name,reach.rate,pdm_rating_review,not planned: older names stay
+name,reach.rate,pdm_rating_settings,not planned: older names stay
+name,reach.postproc,AlignedForecastSeries,not planned: older names stay
+name,reach.postproc,ARAssessment,not planned: older names stay
+name,reach.postproc,ARForecast,not planned: older names stay
+name,reach.postproc,ARLeadTimeResult,not planned: older names stay
+name,reach.postproc,ARMAParameterSet,not planned: older names stay
+name,reach.postproc,ARMAResponse,not planned: older names stay
+name,reach.postproc,ARParameterSet,not planned: older names stay
+name,reach.postproc,CharacteristicRoots,not planned: older names stay
+name,reach.postproc,et_ar_configuration,not planned: older names stay
+name,reach.postproc,et_ar_forecast,not planned: older names stay
+name,reach.postproc,et_ar_trigger,not planned: older names stay
+name,reach.postproc,et_tj_ar_forecast,not planned: older names stay
+name,reach.postproc,tj_ar_forecast,not planned: older names stay
+name,reach.hydro,CatchmentDescriptors,not planned: older names stay
+name,reach.hydro,feh_provenance,not planned: older names stay
+name,reach.hydro,FehPooledFit,not planned: older names stay
+name,reach.hydro,FehPotFit,not planned: older names stay
+name,reach.hydro,FehStatFit,not planned: older names stay
+name,reach.hydro,flood_catalogue,not planned: older names stay
+name,reach.hydro,FloodEstimate,not planned: older names stay
+name,reach.hydro,FsrParams,not planned: older names stay
+name,reach.hydro,GaugedStations,not planned: older names stay
+name,reach.hydro,GevParams,not planned: older names stay
+name,reach.hydro,GloParams,not planned: older names stay
+name,reach.hydro,GnoParams,not planned: older names stay
+name,reach.hydro,GpaParams,not planned: older names stay
+name,reach.hydro,GumbelParams,not planned: older names stay
+name,reach.hydro,KapParams,not planned: older names stay
+name,reach.hydro,pdm_bayes,not planned: older names stay
+name,reach.hydro,pdm_calibration_checks,not planned: older names stay
+name,reach.hydro,pdm_calibration_mask,not planned: older names stay
+name,reach.hydro,pdm_calibration_path,not planned: older names stay
+name,reach.hydro,pdm_comparison,not planned: older names stay
+name,reach.hydro,pdm_complexes,not planned: older names stay
+name,reach.hydro,pdm_event_run,not planned: older names stay
+name,reach.hydro,pdm_flood_diagnostics,not planned: older names stay
+name,reach.hydro,pdm_forecast_comparison,not planned: older names stay
+name,reach.hydro,pdm_hindcast_scores,not planned: older names stay
+name,reach.hydro,pdm_input_check,not planned: older names stay
+name,reach.hydro,pdm_input_uncertainty,not planned: older names stay
+name,reach.hydro,pdm_parameter_drift,not planned: older names stay
+name,reach.hydro,pdm_pareto,not planned: older names stay
+name,reach.hydro,pdm_postproc_settings,not planned: older names stay
+name,reach.hydro,pdm_postprocessing,not planned: older names stay
+name,reach.hydro,pdm_rain_parameters,not planned: older names stay
+name,reach.hydro,pdm_recession,not planned: older names stay
+name,reach.hydro,pdm_record_checks,not planned: older names stay
+name,reach.hydro,pdm_response_config,not planned: older names stay
+name,reach.hydro,pdm_response_scores,not planned: older names stay
+name,reach.hydro,pdm_responses,not planned: older names stay
+name,reach.hydro,pdm_sensitivity,not planned: older names stay
+name,reach.hydro,pdm_series,not planned: older names stay
+name,reach.hydro,pdm_site_calibration,not planned: older names stay
+name,reach.hydro,pdm_site_diagnostics,not planned: older names stay
+name,reach.hydro,pdm_site_settings,not planned: older names stay
+name,reach.hydro,pdm_split_sample,not planned: older names stay
+name,reach.hydro,pdm_structure_recommendation,not planned: older names stay
+name,reach.hydro,pdm_synthetic_catchment,not planned: older names stay
+name,reach.hydro,pdm_well_fit,not planned: older names stay
+name,reach.hydro,pdm_window_suggestion,not planned: older names stay
+name,reach.hydro,pdm_workbench,not planned: older names stay
+name,reach.hydro,Pe3Params,not planned: older names stay
+name,reach.hydro,PooledGrowthCurve,not planned: older names stay
+name,reach.hydro,PoolingGroup,not planned: older names stay
+name,reach.validate,ensemble_scores,not planned: older names stay
+name,flode,pdm_catchment_run,not planned: older names stay

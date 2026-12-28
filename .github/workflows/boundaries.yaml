@@ -1,5 +1,5 @@
-# Checks that the reach packages depend on each other only as agreed. The rules
-# are in inst/architecture. Every package calls this on its own pull requests,
+# Checks that the reach packages depend on each other only as agreed, and that their
+# classes keep the rules in docs/classes.md. Both lists are in inst/architecture. Every package calls this on its own pull requests,
 # which checks the proposed version against the default branch of all the others.
 name: Package boundaries
 
@@ -37,3 +37,7 @@ jobs:
 
       - name: Check the boundaries
         run: Rscript family/flode/inst/architecture/check_boundaries.R family
+
+      - name: Check the classes
+        if: success() || failure()
+        run: Rscript family/flode/inst/architecture/check_classes.R family
