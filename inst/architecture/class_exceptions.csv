@@ -1,50 +1,7 @@
 rule,package,detail,ends_when
-register,reach.viz,FlodeTheme,the methods go through new_external_generic()
-register,reach.basin,FlodeGaugeWeights,the methods go through new_external_generic()
-register,reach.rate,FlodeEvidence,the methods go through new_external_generic()
-register,reach.hydro,CatchmentDescriptors,the methods go through new_external_generic()
-register,reach.hydro,FloodEstimate,the methods go through new_external_generic()
-register,reach.hydro,GaugedStations,the methods go through new_external_generic()
-register,reach.hydro,PooledGrowthCurve,the methods go through new_external_generic()
-register,reach.hydro,PoolingGroup,the methods go through new_external_generic()
 pair,reach.hydro,pdm_flood_diagnostics,the missing method is added
 pair,reach.hydro,pdm_responses,the missing method is added
 pair,reach.validate,ensemble_scores,the missing method is added
-print,reach.utils,pdm_record_summary,the class has a print method
-print,reach.uq,uq_budget,the class has a print method
-print,reach.uq,uq_component,the class has a print method
-print,reach.meteo,reach_meteo_ensemble_file,the class has a print method
-print,reach.meteo,reach_meteo_product,the class has a print method
-print,reach.hydro,FlodeCascadeRouting,the class has a print method
-print,reach.hydro,FlodeDemandRecharge,the class has a print method
-print,reach.hydro,FlodeErrorUpdater,the class has a print method
-print,reach.hydro,FlodeExponentialCapacity,the class has a print method
-print,reach.hydro,FlodeExponentialRouting,the class has a print method
-print,reach.hydro,FlodeExtendedGroundwater,the class has a print method
-print,reach.hydro,FlodeLognormalCapacity,the class has a print method
-print,reach.hydro,FlodeMultiZoneModel,the class has a print method
-print,reach.hydro,FlodeMultiZoneState,the class has a print method
-print,reach.hydro,FlodePackModel,the class has a print method
-print,reach.hydro,FlodePackState,the class has a print method
-print,reach.hydro,FlodeParetoCapacity,the class has a print method
-print,reach.hydro,FlodePdmModel,the class has a print method
-print,reach.hydro,FlodePdmState,the class has a print method
-print,reach.hydro,FlodePowerRouting,the class has a print method
-print,reach.hydro,FlodeRectangularCapacity,the class has a print method
-print,reach.hydro,FlodeSplitRecharge,the class has a print method
-print,reach.hydro,FlodeStandardRecharge,the class has a print method
-print,reach.hydro,FlodeStateUpdater,the class has a print method
-print,reach.hydro,FlodeTriangularCapacity,the class has a print method
-print,reach.hydro,FlodeUnrestrictedSplitRecharge,the class has a print method
-print,reach.hydro,flood_catalogue,the class has a print method
-print,reach.hydro,GevParams,the class has a print method
-print,reach.hydro,GloParams,the class has a print method
-print,reach.hydro,GnoParams,the class has a print method
-print,reach.hydro,GpaParams,the class has a print method
-print,reach.hydro,GumbelParams,the class has a print method
-print,reach.hydro,KapParams,the class has a print method
-print,reach.hydro,pdm_complexes,the class has a print method
-print,reach.hydro,Pe3Params,the class has a print method
 name,reach.utils,pdm_catchment_status,not planned: older names stay
 name,reach.utils,pdm_rating_follow_up,not planned: older names stay
 name,reach.utils,pdm_record_summary,not planned: older names stay
