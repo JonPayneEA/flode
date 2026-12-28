@@ -1,7 +1,8 @@
 # Rules for classes
 
 These rules cover every class the reach packages make. CI checks rules 2 to 6 on each pull
-request, with `inst/architecture/check_classes.R`. The others need a reader.
+request, with `inst/architecture/check_classes.R`, except for `as.data.frame()` in rule 4. The
+rest need a reader.
 
 ## The rules
 
