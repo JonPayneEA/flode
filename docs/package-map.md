@@ -61,10 +61,11 @@ flowchart LR
 and pipelines.
 
 - `reach.meteo` and `reach.network` use no other reach package but `reach.viz`.
-- `reach.viz` holds the chart style. Every package that draws charts takes its colours and theme
-  from it and keeps its own charts.
+- `reach.viz` holds the chart style, and `flood_draw()` and `flood_ggplot()`, which draw one
+  description of a chart in base R and in ggplot2. Every package that draws charts takes its
+  colours and theme from it and keeps its own charts.
 - `reach.forcing` finds the events in a record and checks its water balance and quality flags.
-  `reach.hydro` calls it for these, and draws their plots.
+  It draws their plots, and `reach.hydro` calls it for all of these.
 - `reach.forcing` also merges gauges with radar, reads H19, and checks gauges, radar and evaporation.
 - `reach.basin` sets gauge weights and `reach.forcing` applies them. `thiessen_weights()` returns a
   `FlodeGaugeWeights` object, which is a named numeric vector, so `areal_rainfall()`,

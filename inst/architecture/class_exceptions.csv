@@ -1,7 +1,4 @@
 rule,package,detail,ends_when
-owner,reach.hydro,pdm_events,its plots move to reach.forcing
-owner,reach.hydro,pdm_flow_quality,its plots move to reach.forcing
-owner,reach.hydro,pdm_water_balance,its plots move to reach.forcing
 text,reach.hydro,reach_io_compat.R,the test uses S7_inherits()
 register,reach.viz,FlodeTheme,the methods go through new_external_generic()
 register,reach.io,FlodeHydroData,the methods go through new_external_generic()
