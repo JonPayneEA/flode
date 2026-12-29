@@ -121,17 +121,20 @@ test_that("the practice catchment's faults are found", {
   expect_false(any(grepl("does not close", x$handoff$warnings)))
 })
 
-# Regression: the hand-off said "a excess" for a balance with too much flow. Counted by calendar
-# years, the one whole year shows a few mm too much flow, so it warns.
+# Regression: the hand-off said "a excess" for a balance with too much flow. Twice the flow
+# is far more than Fu's curve allows, so it warns.
 test_that("a balance that does not close is written with the right article", {
   folder <- tempfile("rain-practice-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
   f <- file.path(suppressMessages(new_catchment(folder, practice = TRUE)), "rain.yml")
-  set_catchment(folder, year_start_month = 1)
+  flow_file <- file.path(folder, "data", "flow.csv")
+  flow <- utils::read.csv(flow_file, colClasses = "character", check.names = FALSE)
+  flow[[2]] <- as.character(2 * as.numeric(flow[[2]]))
+  utils::write.csv(flow, flow_file, row.names = FALSE, quote = FALSE)
   utils::capture.output(x <- suppressWarnings(reach.forcing::compare_rain(f, report = FALSE)))
   w <- grep("water balance does not close", x$handoff$warnings, value = TRUE)
   expect_false(any(grepl("a excess", w, fixed = TRUE)))
-  expect_true(any(grepl("an excess|a deficit", w)))
+  expect_true(any(grepl("an excess", w)))
 })
 
 test_that("the practice data leave a session with no random state without one", {
