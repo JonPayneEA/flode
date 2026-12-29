@@ -1,29 +1,40 @@
 # =============================================================================
 # Tool: inception_report
-# Description: The report that opens a model build: a catchment's gauges, their records,
-#              the catchment rain, the rating and the largest floods, from one settings file
+# Description: The report that opens a model build, as a web page and a Word draft: a sub-basin's
+#              gauges, their records, the catchment rain, the ratings and the largest floods
 # Flode Module: core
 # Author: Forecasting and Warning Team
 # Created: 2026-12-29
 # Tier: 1
 # Inputs: a catchment's folder (new_catchment()) with inception.yml
-# Outputs: inception/: report.html, summary.md, tables/, pdm/ and cache/
+# Outputs: inception/: report.html, inception_draft.docx, summary.md, tables/, pdm/ and cache/
 # Dependencies: reach.io, reach.viz, reach.forcing, reach.basin, reach.rate, reach.utils
 # =============================================================================
 
 #' Write a catchment's inception report
 #'
-#' The first look at a catchment before its PDM is built: what its gauges hold and how full they
-#' are, each water year of flow, level and rain, whether the rain gauges agree, how much each
-#' stands for, whether the rating's limbs meet and give the flow in the archive, and the largest
-#' floods. It reads `inception.yml` from the catchment's folder, which [new_catchment()] puts
-#' there, and downloads what it needs from the EA Hydrology API.
+#' The first look at a sub-basin before its PDMs are built. It reads `inception.yml` from the
+#' catchment's folder, which [new_catchment()] puts there, downloads what it needs from the EA
+#' Hydrology API, and writes the evidence as a web page and a draft of the inception report in Word.
 #'
-#' It covers rainfall-runoff models: one flow station, the rain on the catchment above it, and the
-#' files PDM for PCs reads. It does not cover river network models.
+#' It covers rainfall-runoff models: any number of river gauges, and the rain on the catchment.
+#' River network models have a place in the draft, but nothing here runs or tests them.
 #'
-#' Nothing in the settings is required beyond the years and one gauge. A section with nothing to
-#' work on is left out, and the report says which and why.
+#' Nothing in the settings is required beyond the years and one gauge. What has nothing to work on
+#' is left out, and the report says which and why.
+#'
+#' **For each river gauge** it gives a profile: its details and FEH descriptors, when its records
+#' start and end, how full they are and where the gaps are, each water year of flow and level, how
+#' often each threshold was crossed, its largest events, and its rating: whether the limbs meet and
+#' give the flow in the archive. **For each rain gauge** it gives the same but for thresholds,
+#' events and a rating, and then compares the gauges and weights them.
+#'
+#' **The Word draft**, `inception_draft.docx`, has the sections of an inception report, from the
+#' executive summary to the proposed approach. What the data can answer is filled in. The rest is a
+#' prompt on a yellow ground or a table to fill in. Running it again never touches a draft: the new
+#' one is `inception_draft_2.docx`, and so on. It needs pandoc, which RStudio has; without it the
+#' rest is written and a message says so. `word_template` names a Word document to take the styles
+#' from.
 #'
 #' **Flags.** They point at things to look into; none stops a run or changes the data. The report
 #' flags a record with less than `min_coverage` of its readings; rain below zero; a rain gauge that
@@ -31,25 +42,33 @@
 #' full year, or no Thiessen weight; limbs that do not meet; levels outside the rating; and later
 #' ratings in the export that could not be used.
 #'
+#' **Crossings.** Times at or above a threshold that are a day or more apart count as separate
+#' crossings, over the years the report covers.
+#'
+#' **Largest events** come from the performance testing table. A gauge it does not have gets the
+#' highest peaks of its own record instead, each at least 5 days from a higher one.
+#'
 #' **Catchment rain.** With a boundary, the gauges are weighted by Thiessen polygon, and adjusted
 #' for average annual rain (SAAR) if every gauge and the catchment have one. Without, they are
 #' averaged equally. At a step where some gauges are missing the rest share the weight; where all
 #' are missing the rain is missing.
 #'
-#' **What is left.** `inception/` holds `report.html`, one file with every chart in it;
-#' `report.md` and `summary.md`; each table as a CSV in `tables/`; and, in `pdm/`, the flow, level
-#' and catchment rain in the layout PDM for PCs reads, with the record around each of the largest
-#' floods in `pdm/events/`. Downloads are kept in `cache/` once a period has ended, so running it
-#' again is quick. Delete a file there to download it afresh.
+#' **What is left.** `inception/` holds `report.html`, one file with every chart in it, made afresh
+#' each time; the Word drafts; `report.md` and `summary.md`; each table as a CSV in `tables/`; and,
+#' in `pdm/`, each gauge's flow and level and the catchment rain in the layout PDM for PCs reads,
+#' with the record around each performance testing event in `pdm/events/`. Downloads are kept in
+#' `cache/` once a period has ended, so running it again is quick. Delete a file there to download
+#' it afresh.
 #'
-#' The performance testing table, the ratings export and SAAR values may be restricted. The report
-#' shows some of what they hold, so share it as you would share them.
+#' The performance testing table, the ratings export, FEH descriptors and SAAR values may be
+#' restricted. The report shows some of what they hold, so share it as you would share them.
 #'
 #' @param folder A catchment's folder holding `inception.yml`.
-#' @return A `flode_inception` list, invisibly: `coverage`, `annual_rain`, `weights` (a
-#'   [reach.basin::FlodeGaugeWeights], or `NULL`), `catchment_rain` (a data frame of `time` and
-#'   `rain_mm`), `limb_joins`, `comparison` ([reach.rate::compare_rated_flow()]'s result), `events`,
-#'   `left_out` (the sections left out, each with why), `flags` and `report` (the report's path).
+#' @return A `flode_inception` list, invisibly: `coverage`, `gaps`, `crossings`, `descriptors`,
+#'   `annual_rain`, `weights` (a [reach.basin::FlodeGaugeWeights], or `NULL`), `catchment_rain` (a
+#'   data frame of `time` and `rain_mm`), `limb_joins`, `comparison` (a list by gauge of
+#'   [reach.rate::compare_rated_flow()]'s results), `events`, `left_out` (what is left out, each
+#'   with why), `flags`, and `report` and `draft` (the paths of the web page and the Word draft).
 #'   Anything not worked out is `NULL`.
 #' @seealso [new_catchment()]; [run_catchment()] for the modelling that follows.
 #' @export
@@ -70,64 +89,134 @@ inception_report <- function(folder) {
   dir.create(s$output_folder, recursive = TRUE, showWarnings = FALSE)
   cache <- file.path(s$output_folder, "cache")
 
-  message("Reading the flow station")
-  river <- .inception_river(s, period, cache)
+  message("Looking up the gauges")
+  s <- .inception_look_up(s)
+  message("Reading the river gauges")
+  rivers <- lapply(s$river_gauges, .inception_river, period = period, cache = cache,
+                   spans = s$spans)
   message("Reading the rain gauges")
   gauges <- s$rain_gauges
-  rain <- if (!is.null(gauges)) .inception_rain(gauges, period, cache)
-  from_api <- c(if (is.null(s$flow_file) || is.null(s$level_file)) s$river_station,
-                gauges$id[is.na(gauges$file)])
-  stations <- .inception_stations(from_api)
+  rain <- if (!is.null(gauges)) .inception_rain(gauges, period, cache, s$spans)
+  boundary <- if (!is.null(s$boundary_file)) reach.forcing::read_boundary(s$boundary_file)
 
   message("Writing the report")
-  parts <- list(
-    coverage = .part_coverage(river, rain, stations, s),
-    years = .part_years(river, rain, s),
-    rain = .part_rain(rain, s),
-    weights = .part_weights(rain, stations, s),
-    rating = .part_rating(river, s),
-    events = .part_events(s)
-  )
-  exported <- .inception_exports(river, rain, parts, s)
+  events <- .inception_events(s)
+  profiles <- lapply(rivers, .river_profile, events = events, s = s, period = period)
+  parts <- list(rain = .part_rain(rain, s), weights = .part_weights(rain, boundary, s))
+  daily <- .inception_daily(rain)
+  rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, daily, s)
+  only <- length(rivers) == 1L
+  ratings <- lapply(rivers, .part_rating, s = s, only = only)
+  coverage <- rbind(.bind(profiles, "coverage"), rain$coverage)
+  rownames(coverage) <- NULL
+  tables <- list(
+    coverage = coverage, gaps = rbind(.bind(profiles, "gaps"), .bind(rain_profiles, "gaps")),
+    threshold_crossings = .bind(profiles, "crossings"),
+    descriptors = .bind(profiles, "descriptors"), annual_rain = parts$rain$annual,
+    gauge_weights = parts$weights$table, limb_joins = .bind(ratings, "joins"),
+    largest_events = .bind(profiles, "events"))
+  exported <- .inception_exports(rivers, rain, parts$weights$weights, events, s)
 
-  flags <- as.character(unlist(lapply(parts, `[[`, "flags"), use.names = FALSE))
-  left_out <- unlist(lapply(unname(parts), `[[`, "left_out"))
-  years <- reach.utils::water_year_label(unique(c(s$from_year, s$to_year)))
+  found <- c(profiles, list(.rain_gaps(rain, s)), unname(parts), ratings)
+  flags <- as.character(unlist(lapply(found, `[[`, "flags"), use.names = FALSE))
+  left_out <- unlist(lapply(found, `[[`, "left_out"))
   title <- paste("Inception report:", gsub("_", " ", name))
-  blocks <- c(
-    list(reach.utils::report_heading(title, 1L),
-         reach.utils::in_summary(reach.utils::report_text(paste0(
-           "Water years ", paste(years, collapse = " to "), ", each from 09:00 GMT on 1 October. ",
-           if (!period$finished) "The last is still running. ",
-           "Times are in GMT."))),
-         reach.utils::report_heading("What to look into")),
-    if (length(flags)) {
-      lapply(flags, function(f) reach.utils::in_summary(reach.utils::report_alert(f, FALSE)))
-    } else {
-      list(reach.utils::in_summary(reach.utils::report_alert("Nothing was flagged.", TRUE)))
-    },
-    if (length(left_out)) {
-      list(reach.utils::report_heading("What is left out"),
-           reach.utils::in_summary(
-             reach.utils::report_list(paste0(names(left_out), ": ", left_out))))
-    },
-    unlist(lapply(unname(parts), `[[`, "blocks"), recursive = FALSE),
-    exported$blocks
-  )
-  report <- reach.utils::write_report(blocks, s$output_folder, title, summary = "summary.md")
-  tables <- list(coverage = parts$coverage$coverage, annual_rain = parts$rain$annual,
-                 gauge_weights = parts$weights$table, limb_joins = parts$rating$joins,
-                 largest_events = parts$events$events)
+  sections <- list(
+    list(reach.utils::report_heading(title, 1L)),
+    .section_summary(flags, left_out, s, period),
+    .section_introduction(),
+    .section_catchment(rivers, gauges, boundary),
+    .section_network(rivers, gauges, coverage),
+    if (length(rivers)) list(.h3("River gauges")),
+    .blocks_of(profiles),
+    if (!is.null(gauges)) list(.h3("Rain gauges")),
+    .blocks_of(rain_profiles),
+    parts$rain$blocks, parts$weights$blocks,
+    .section_models(),
+    .section_ratings(ratings),
+    .section_approach(rivers),
+    exported$blocks)
+  blocks <- Filter(Negate(is.null), unlist(sections, recursive = FALSE))
+  report <- reach.utils::write_report(.without_prompts(blocks), s$output_folder, title,
+                                      summary = "summary.md")
   .inception_tables(tables, file.path(s$output_folder, "tables"))
+  draft <- .inception_draft(blocks, title, s)
 
   out <- structure(
-    list(coverage = tables$coverage, annual_rain = tables$annual_rain,
+    list(coverage = coverage, gaps = tables$gaps, crossings = tables$threshold_crossings,
+         descriptors = tables$descriptors, annual_rain = tables$annual_rain,
          weights = parts$weights$weights, catchment_rain = exported$catchment_rain,
-         limb_joins = tables$limb_joins, comparison = parts$rating$comparison,
-         events = tables$largest_events, left_out = left_out, flags = flags, report = report),
+         limb_joins = tables$limb_joins, comparison = .comparisons(rivers, ratings),
+         events = tables$largest_events, left_out = left_out, flags = flags, report = report,
+         draft = draft),
     class = "flode_inception", name = name)
-  message("Written: ", report)
+  message("Written: ", paste(c(report, draft), collapse = "\n         "))
   invisible(out)
+}
+
+# One table from the same table of each part, or NULL.
+.bind <- function(parts, what) do.call(rbind, lapply(parts, `[[`, what))
+
+.blocks_of <- function(parts) unlist(lapply(parts, `[[`, "blocks"), recursive = FALSE)
+
+# Each gauge's rated and observed flow compared, by the gauge's name, or NULL for none.
+.comparisons <- function(rivers, ratings) {
+  got <- stats::setNames(lapply(ratings, `[[`, "comparison"), vapply(rivers, `[[`, "", "name"))
+  got <- Filter(Negate(is.null), got)
+  if (length(got)) got
+}
+
+# The Word draft, or NULL when none is wanted or it cannot be made. It is never written over.
+.inception_draft <- function(blocks, title, s) {
+  if (!s$word_draft) return(NULL)
+  if (!reach.utils::has_pandoc()) {
+    message("No Word draft: it needs pandoc, which RStudio has. Run this there, or install it ",
+            "from https://pandoc.org. The report and its tables are written.")
+    return(NULL)
+  }
+  # The web page has drawn the charts already.
+  blocks <- lapply(blocks, function(b) {
+    if (b$kind != "figure") return(b)
+    drawn <- file.path(s$output_folder, "figures", paste0(b$name, ".png"))
+    reach.utils::report_image(drawn, b$caption)
+  })
+  reach.utils::write_word(blocks, file.path(s$output_folder, "inception_draft.docx"), title,
+                          template = s$word_template)
+}
+
+# What the API knows of the gauges it is to supply: a name, river and position where inception.yml
+# gives none, and when their records start and end (`spans`).
+.inception_look_up <- function(s) {
+  whole <- vapply(s$river_gauges, function(g) {
+    !is.null(g$flow_file) && !is.null(g$level_file)
+  }, logical(1))
+  ids <- c(vapply(s$river_gauges[!whole], `[[`, "", "id"),
+           s$rain_gauges$id[is.na(s$rain_gauges$file)])
+  stations <- .inception_stations(unique(ids))
+  or <- function(given, found) if (is.na(given) && length(found) == 1L) found else given
+  look <- function(g) {
+    at <- stations[stations$id %in% g$id, ]
+    g$x <- or(g$x, at$easting)
+    g$y <- or(g$y, at$northing)
+    if ("river" %in% names(g)) g$river <- or(g$river, at$river)
+    g$name <- or(g$name, at$station)
+    if (is.na(g$name)) g$name <- g$id
+    g
+  }
+  # Two gauges of one name take their ids too, to tell them apart.
+  apart <- function(name, id) {
+    ifelse(name %in% name[duplicated(name)], paste0(name, " (", id, ")"), name)
+  }
+  s$river_gauges <- lapply(s$river_gauges, look)
+  names <- apart(vapply(s$river_gauges, `[[`, "", "name"), vapply(s$river_gauges, `[[`, "", "id"))
+  for (k in seq_along(names)) s$river_gauges[[k]]$name <- names[k]
+  if (!is.null(s$rain_gauges)) {
+    rows <- lapply(seq_len(nrow(s$rain_gauges)), function(k) look(s$rain_gauges[k, ]))
+    s$rain_gauges <- do.call(rbind, rows)
+    s$rain_gauges$name <- apart(s$rain_gauges$name, s$rain_gauges$id)
+  }
+  s$spans <- .inception_spans(stations)
+  s
 }
 
 #' @export
@@ -142,6 +231,7 @@ print.flode_inception <- function(x, ...) {
     cat("Left out:\n", paste0("  - ", names(x$left_out), ": ", x$left_out, "\n"), sep = "")
   }
   cat("Report: ", x$report, "\n", sep = "")
+  if (!is.null(x$draft)) cat("Word draft: ", x$draft, "\n", sep = "")
   invisible(x)
 }
 
@@ -154,23 +244,6 @@ print.flode_inception <- function(x, ...) {
   }
 }
 
-# The flow and level: each a series, or NULL with why.
-.inception_river <- function(s, period, cache) {
-  read <- function(parameter, file) {
-    if (is.null(file) && is.null(s$river_station)) return(list(why = "no river_station or file"))
-    .inception_series(s$river_station, file, parameter, period, cache)
-  }
-  got <- list(flow = read("flow", s$flow_file), level = read("level", s$level_file))
-  name <- if (is.null(s$river_station)) "Flow station" else s$river_station
-  for (p in names(got)) {
-    if (is.null(got[[p]]$data)) next
-    got[[p]]$coverage <- .inception_coverage(name, p, got[[p]], period)
-    readings <- data.frame(dateTime = got[[p]]$data$time, value = got[[p]]$data$value)
-    got[[p]]$series <- reach.utils::hydro_series(readings, p)
-  }
-  got
-}
-
 # A chart block that prints a ggplot when the report is written.
 .inception_chart <- function(name, make, caption, height = 4.5) {
   reach.utils::report_figure(name, function() print(make()), caption, width = 9, height = height)
@@ -179,70 +252,18 @@ print.flode_inception <- function(x, ...) {
 # The height of a chart with a panel for each water year, three across.
 .years_height <- function(s) 1.6 + 2.1 * ceiling((s$to_year - s$from_year + 1) / 3)
 
-.part_coverage <- function(river, rain, stations, s) {
-  table <- rbind(river$flow$coverage, river$level$coverage, rain$coverage)
-  rownames(table) <- NULL
-  low <- table[table$readings_pct < 100 * s$min_coverage, ]
-  flags <- if (nrow(low)) {
-    sprintf("%s %s has %.1f%% of its readings.", low$station, low$record, low$readings_pct)
-  }
+# What the rain gauges' records lack.
+.rain_gaps <- function(rain, s) {
+  if (is.null(rain)) return(NULL)
+  flags <- .coverage_flags(rain$coverage, s)
   below <- rain$below[rain$below > 0]
   if (length(below)) {
     flags <- c(flags, sprintf("%s has %d rain readings below zero, taken as missing.",
                               names(below), as.integer(below)))
   }
-  left <- c(Flow = river$flow$why, Level = river$level$why)
-  if (length(rain$missing)) {
-    left <- c(left, stats::setNames(rain$missing, paste("Rain gauge", names(rain$missing))))
-  }
-  list(
-    coverage = table, flags = flags, left_out = left,
-    blocks = list(
-      reach.utils::report_heading("Gauges and records"),
-      if (!is.null(stations)) {
-        reach.utils::report_table(stations, "The stations, as the EA Hydrology API has them",
-                                  digits = 7L)
-      },
-      if (!is.null(table)) reach.utils::report_table(table, "How full each record is"),
-      if (!is.null(table)) {
-        reach.utils::report_note("Readings the supplier marks Suspect or Estimated are used. Run",
-                                 "reach.io::promote_to_silver() for the full quality checks.")
-      }))
-}
-
-.part_years <- function(river, rain, s) {
-  charts <- list()
-  labels <- c(flow = "Flow (m3/s)", level = "Level (m)")
-  for (p in names(labels)) {
-    if (is.null(river[[p]]$series)) next
-    charts[[p]] <- local({
-      which <- p
-      .inception_chart(paste0("years_", which), function() {
-        reach.viz::plot_water_years(river[[which]]$series, y_label = labels[[which]],
-                                    thresholds = s[[paste0(which, "_thresholds")]],
-                                    from_year = s$from_year, to_year = s$to_year)
-      }, paste("Each water year's", which, "at the station"), .years_height(s))
-    })
-  }
-  # A bar for each 15 minutes would be too fine to see, so rain is by day.
-  daily <- .inception_daily(rain)
-  for (g in colnames(daily$rain)) {
-    charts[[paste0("rain_", g)]] <- local({
-      gauge <- g
-      .inception_chart(paste0("years_rain_", match(gauge, colnames(daily$rain))), function() {
-        d <- data.frame(dateTime = daily$day, value = daily$rain[, gauge])
-        reach.viz::plot_water_years(data.table::as.data.table(d), style = "bars",
-                                    y_label = "Daily rain (mm)", from_year = s$from_year,
-                                    to_year = s$to_year)
-      }, paste("Each water year's daily rain at", gauge), .years_height(s))
-    })
-  }
-  if (!length(charts)) return(list())
-  list(blocks = c(list(reach.utils::report_heading("Water years"),
-                       reach.utils::report_text(
-                         "A line breaks where readings are missing. Rain is by the day, from",
-                         "09:00; a day with any reading missing has no bar.")),
-                  unname(charts)))
+  list(flags = flags, left_out = if (length(rain$missing)) {
+    stats::setNames(rain$missing, paste("Rain gauge", names(rain$missing)))
+  })
 }
 
 # Rain by the day from 09:00 GMT. A day with a step missing is missing.
@@ -276,7 +297,7 @@ print.flode_inception <- function(x, ...) {
     annual = annual, flags = flags,
     left_out = if (is.null(double)) c("Double mass" = "it needs two rain gauges or more"),
     blocks = c(
-      list(reach.utils::report_heading("Rain"),
+      list(.h3("The rain gauges compared"),
            .inception_chart("cumulative_rain", function() {
              long <- data.table::data.table(
                dateTime = rep(daily$day, ncol(daily$rain)), value = as.vector(daily$rain),
@@ -286,7 +307,7 @@ print.flode_inception <- function(x, ...) {
            }, "Rain added up through each water year", .years_height(s)),
            reach.utils::report_note("Lines that part company show a gauge that catches more or",
                                     "less than the others, or one with readings missing."),
-           reach.utils::report_table(annual, "Average annual rain, over the years full enough"),
+           .show(annual, "Average annual rain, over the years full enough"),
            reach.utils::report_note(
              "The standard error is how far the average could be out because the record is short.",
              if (any(!is.na(saar))) {
@@ -295,7 +316,7 @@ print.flode_inception <- function(x, ...) {
                      "each other.")
              })),
       if (!is.null(double)) {
-        c(list(reach.utils::report_heading("Double mass", 3L)), double,
+        c(list(reach.utils::report_heading("Double mass", 4L)), double,
           list(reach.utils::report_note(
             "Each gauge against the mean of the others, over the days that all have. A straight",
             "line means they kept pace. A bend marks when one of them changed.")))
@@ -340,24 +361,22 @@ print.flode_inception <- function(x, ...) {
   })
 }
 
-.part_weights <- function(rain, stations, s) {
+.part_weights <- function(rain, boundary, s) {
   if (is.null(rain$rain)) return(list())
-  blocks <- list(reach.utils::report_heading("Gauge weights"))
+  blocks <- list(.h3("Gauge weights"))
   left <- character(0)
   flags <- character(0)
   g <- rain$gauges
-  at <- match(g$id, stations$id)
-  easting <- ifelse(is.na(g$x) & !is.null(stations), stations$easting[at], g$x)
-  northing <- ifelse(is.na(g$y) & !is.null(stations), stations$northing[at], g$y)
+  easting <- g$x
+  northing <- g$y
   weights <- NULL
   table <- NULL
-  if (is.null(s$boundary_file)) {
+  if (is.null(boundary)) {
     left <- c("Thiessen weights" = "no boundary_file, so the gauges are averaged equally")
   } else if (any(!is.finite(easting) | !is.finite(northing))) {
     left <- c("Thiessen weights" = paste("no position for", paste(
       g$name[!is.finite(easting) | !is.finite(northing)], collapse = ", ")))
   } else {
-    boundary <- reach.forcing::read_boundary(s$boundary_file)
     weights <- suppressMessages(reach.basin::thiessen_weights(
       data.frame(notation = g$name, easting = easting, northing = northing), boundary))
     none <- names(weights)[as.numeric(weights) == 0]
@@ -374,8 +393,7 @@ print.flode_inception <- function(x, ...) {
     if (length(weights@factors)) table$factor <- as.numeric(weights@factors)
     area <- attr(boundary, "area_km2")
     blocks <- c(blocks, list(
-      reach.utils::report_table(table, sprintf("Thiessen weights over the catchment, %.1f km2",
-                                               area)),
+      .show(table, sprintf("Thiessen weights over the catchment, %.1f km2", area)),
       if (length(weights@factors)) {
         reach.utils::report_note("factor multiplies a gauge's rain, for a gauge drier or wetter",
                                  "over the long term than the catchment.")
@@ -397,27 +415,31 @@ print.flode_inception <- function(x, ...) {
       .inception_chart("hypsometric_curve", function() {
         reach.basin::plot_hypsometric_curve(curve, at_height)
       }, "How the gauges sample the catchment's heights"),
-      reach.utils::report_table(by_height, "Weights by elevation band, for comparison")))
+      .show(by_height, "Weights by elevation band, for comparison")))
   }
   if (length(blocks) == 1L) blocks <- list()
   list(weights = weights, table = table, flags = flags, left_out = left, blocks = blocks)
 }
 
-.part_rating <- function(river, s) {
-  got <- tryCatch(.inception_rating(s), error = function(e) conditionMessage(e))
+.part_rating <- function(river, s, only) {
+  got <- tryCatch(.inception_rating(river, s$ratings_file, only), error = conditionMessage)
   if (is.null(got)) got <- "no ratings_file or rating_limbs"
-  if (is.character(got)) return(list(left_out = c("Rating" = got)))
+  left <- function(what, why) stats::setNames(why, paste(river$name, what))
+  if (is.character(got)) return(list(left_out = left("rating", got)))
+  chart <- function(what) paste0(what, "_", .file_id(river$id))
   rating <- got$rating
   table <- as.data.frame(rating@table)[c("lower_level", "upper_level", "C", "a", "n")]
   joins <- as.data.frame(reach.rate::check_limb_continuity(rating))
   apart <- joins[!joins$continuous, ]
+  if (nrow(joins)) joins <- cbind(station = river$name, joins) else joins <- NULL
   flags <- if (nrow(apart)) {
-    sprintf("The rating's limbs do not meet at %.3g m: the flow steps by %+.3g m3/s (%+.1f%%).",
-            apart$stage_m, apart$gap_cms, 100 * apart$gap_rel)
+    sprintf("%s: the rating's limbs do not meet at %.3g m: the flow steps by %+.3g m3/s (%+.1f%%).",
+            river$name, apart$stage_m, apart$gap_cms, 100 * apart$gap_rel)
   }
   if (length(got$unused)) {
-    flags <- c(flags, paste0("The rating may not be the latest. The export has others that could ",
-                             "not be used: ", paste(got$unused, collapse = "; "), "."))
+    flags <- c(flags, paste0(river$name, ": the rating may not be the latest. The export has ",
+                             "others that could not be used: ", paste(got$unused, collapse = "; "),
+                             "."))
   }
   # An open top limb runs to 999 m: draw it a little past the highest level instead.
   drawn <- data.table::as.data.table(table)
@@ -428,17 +450,17 @@ print.flode_inception <- function(x, ...) {
   }
   shown <- table
   shown$upper_level[shown$upper_level >= 999] <- NA
+  names(shown)[1:2] <- c("From (m)", "To (m)")
   blocks <- list(
-    reach.utils::report_heading("Rating"),
+    .h3(river$name),
     reach.utils::report_text(paste0("Q = C (h - a)^n, from ", got$from, ".")),
     reach.utils::report_table(shown, "The rating, limb by limb"),
-    .inception_chart("rating_curve", function() {
+    .inception_chart(chart("rating_curve"), function() {
       reach.rate::plot_rating_curves(Rating = reach.rate::FlodeRatingTable(table = drawn))
     }, "The rating", 5),
-    if (nrow(joins)) {
-      reach.utils::report_table(joins[c("stage_m", "q_below_cms", "q_above_cms", "gap_cms",
-                                        "gap_rel", "stage_gap_m", "continuous")],
-                                "Where the limbs join")
+    if (!is.null(joins)) {
+      .show(joins[c("stage_m", "q_below_cms", "q_above_cms", "gap_cms", "gap_rel", "stage_gap_m",
+                    "continuous")], "Where the limbs join")
     })
   compared <- if (is.null(river$flow$series) || is.null(river$level$series)) {
     "it needs both flow and level"
@@ -447,65 +469,52 @@ print.flode_inception <- function(x, ...) {
              error = function(e) conditionMessage(e))
   }
   if (is.character(compared)) {
-    return(list(joins = joins, flags = flags, left_out = c("Rated against observed" = compared),
+    return(list(joins = joins, flags = flags, left_out = left("rated against observed", compared),
                 blocks = blocks))
   }
   above <- sum(compared$steps$extrapolated, na.rm = TRUE)
   if (above) {
-    flags <- c(flags, sprintf("%.2f%% of levels are outside the rating.",
+    flags <- c(flags, sprintf("%s: %.2f%% of levels are outside the rating.", river$name,
                               100 * above / sum(!is.na(compared$steps$level_m))))
   }
+  lines_for <- function(record) {
+    mine <- river$thresholds[river$thresholds$record == record, ]
+    if (NROW(mine)) stats::setNames(mine$value, mine$name)
+  }
   blocks <- c(blocks, list(
-    reach.utils::report_heading("Rated against observed", 3L),
-    reach.utils::report_table(as.data.frame(compared$summary), "Observed less rated"),
-    .inception_chart("rated_flow", function() {
-      reach.rate::autoplot(compared, "flow", thresholds = s$flow_thresholds)
+    reach.utils::report_heading("Rated against observed", 4L),
+    .show(as.data.frame(compared$summary), "Observed less rated"),
+    .inception_chart(chart("rated_flow"), function() {
+      reach.rate::autoplot(compared, "flow", thresholds = lines_for("flow"))
     }, "Flow from the rating and in the archive", 6),
     if (is.null(compared$no_level)) {
-      .inception_chart("rated_level", function() {
-        reach.rate::autoplot(compared, "level", thresholds = s$level_thresholds)
+      .inception_chart(chart("rated_level"), function() {
+        reach.rate::autoplot(compared, "level", thresholds = lines_for("level"))
       }, "Level recorded, and the level the rating gives each flow", 6)
     },
     reach.utils::report_note("If the archive's flow came from this rating the differences are",
                              "rounding. A step in them marks a change of rating.")))
   list(joins = joins, comparison = compared, flags = flags, blocks = blocks,
        left_out = if (!is.null(compared$no_level)) {
-         c("Rated against observed level" = compared$no_level)
+         left("rated against observed level", compared$no_level)
        })
 }
 
-.part_events <- function(s) {
-  if (is.null(s$performance_file)) {
-    return(list(left_out = c("Largest events" = "no performance_file")))
-  }
+# The performance testing table's events for the river gauges, or NULL.
+.inception_events <- function(s) {
+  if (is.null(s$performance_file) || !length(s$river_gauges)) return(NULL)
+  ids <- vapply(s$river_gauges, `[[`, "", "id")
   events <- do.call(rbind, lapply(c("flow", "level"), function(type) {
+    # Each gauge without any is named in what is left out.
     suppressWarnings(reach.io::read_performance_events(
-      s$performance_file, s$river_station, type, n = s$performance_events))
+      s$performance_file, ids, type, n = s$performance_events))
   }))
-  if (!nrow(events)) {
-    return(list(left_out = c("Largest events" = paste("performance_file has none for",
-                                                      s$river_station))))
-  }
-  units <- c(flow = "Flow (m3/s)", level = "Level (m)")
-  charts <- lapply(intersect(names(units), events$type), function(kind) {
-    chosen <- events[events$type == kind, ]
-    .inception_chart(paste0("event_season_", kind), function() {
-      reach.viz::plot_event_season(chosen, y_label = units[[kind]])
-    }, paste("When in the year the largest", kind, "events came"), 6)
-  })
-  shown <- as.data.frame(events)
-  shown$time <- format(shown$time, "%Y-%m-%d %H:%M", tz = "UTC")
-  list(events = events, blocks = c(
-    list(reach.utils::report_heading("Largest events"),
-         reach.utils::report_table(shown, "The largest events in the performance testing table")),
-    charts))
+  if (nrow(events)) as.data.frame(events)
 }
 
 # The catchment rain, and the files for PDM for PCs.
-.inception_exports <- function(river, rain, parts, s) {
-  series <- list(flow = river$flow$data, level = river$level$data)
+.inception_exports <- function(rivers, rain, weights, events, s) {
   catchment <- if (!is.null(rain$rain)) {
-    weights <- parts$weights$weights
     data.frame(time = rain$time, rain_mm = if (is.null(weights)) {
       reach.forcing::areal_rainfall(rain$rain)
     } else {
@@ -515,24 +524,30 @@ print.flode_inception <- function(x, ...) {
   if (!s$pdm_files) return(list(catchment_rain = catchment))
   folder <- file.path(s$output_folder, "pdm")
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
-  if (!is.null(catchment)) {
-    series$rainfall <- data.frame(time = catchment$time, value = catchment$rain_mm)
-  }
-  written <- do.call(rbind, lapply(names(series), function(p) {
-    file <- file.path(folder, paste0(p, ".csv"))
-    if (is.null(series[[p]])) {
+  write_one <- function(d, parameter, name, of) {
+    file <- file.path(folder, paste0(name, ".csv"))
+    if (is.null(d)) {
       unlink(file)
       return(NULL)
     }
-    d <- data.frame(dateTime = series[[p]]$time, value = series[[p]]$value)
-    data.table::fwrite(reach.io::format_for_pdm(d, p), file)
-    data.frame(file = paste0("pdm/", basename(file)), rows = nrow(d),
+    names(d) <- c("dateTime", "value")
+    data.table::fwrite(reach.io::format_for_pdm(d, parameter), file)
+    data.frame(file = paste0("pdm/", basename(file)), holds = of, rows = nrow(d),
                missing = sum(!is.finite(d$value)))
-  }))
-  left <- .inception_event_files(parts$events$events, s, folder)
+  }
+  written <- do.call(rbind, c(
+    unlist(lapply(rivers, function(g) {
+      lapply(c("flow", "level"), function(p) {
+        write_one(g[[p]]$data[c("time", "value")], p, paste0(p, "_", .file_id(g$id)),
+                  paste(g$name, p))
+      })
+    }), recursive = FALSE),
+    list(write_one(catchment, "rainfall", "rainfall", "Catchment rain"))))
+  if (is.null(written)) return(list(catchment_rain = catchment))
+  left <- .inception_event_files(events, s, folder)
   list(catchment_rain = catchment, blocks = list(
-    reach.utils::report_heading("Files for PDM for PCs"),
-    reach.utils::report_table(written),
+    .h2("Files for PDM for PCs"),
+    .show(written, "Files in the PDM layout"),
     if (length(left)) reach.utils::report_text(left),
     reach.utils::report_note("A missing reading is left blank. PDM for PCs takes no blanks, so",
                              "fill them before you use a file that has any.")))

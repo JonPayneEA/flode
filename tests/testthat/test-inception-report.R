@@ -15,8 +15,9 @@ hours <- as.POSIXct("2010-10-01 09:00:00", tz = "UTC") + 3600 * (0:8759)
 
 # A catchment 10 km square. Gauge A is at x = 2 km and B at 6 km, so the line between their polygons
 # is at 4 km: weights 0.4 and 0.6. Rain is 0.1 mm an hour at A and 0.2 at B.
-make_catchment <- function(settings = list(), a = 0.1, b = 0.2, level = 0.5, flow = level,
-                           env = parent.frame()) {
+# `gauge` adds to the river gauge. No Word draft unless a test asks, as pandoc may not be there.
+make_catchment <- function(settings = list(), gauge = list(), a = 0.1, b = 0.2, level = 0.5,
+                           flow = level, env = parent.frame()) {
   folder <- file.path(withr::local_tempdir(.local_envir = env), "Test_Brook")
   dir.create(file.path(folder, "data"), recursive = TRUE)
   put <- function(value, name) {
@@ -30,13 +31,16 @@ make_catchment <- function(settings = list(), a = 0.1, b = 0.2, level = 0.5, flo
   data.table::fwrite(data.frame(x = c(0, 10, 10, 0, 0) * 1000, y = c(0, 0, 10, 10, 0) * 1000),
                      file.path(folder, "data", "boundary.csv"))
   basic <- list(
-    from_year = 2010L, to_year = 2010L, flow_file = "flow.csv", level_file = "level.csv",
+    from_year = 2010L, to_year = 2010L, word_draft = FALSE,
+    river_gauges = list(utils::modifyList(
+      list(id = "0123", name = "Bridge", flow_file = "flow.csv", level_file = "level.csv"), gauge)),
     rain_gauges = list(
       list(id = "0A", name = "A", file = "a.csv", x = 2000, y = 5000, saar = 800, elevation = 100),
       list(id = "0B", name = "B", file = "b.csv", x = 6000, y = 5000, saar = 1250,
            elevation = 300)),
     boundary_file = "boundary.csv")
-  yaml::write_yaml(utils::modifyList(basic, settings), file.path(folder, "inception.yml"))
+  basic[names(settings)] <- settings
+  yaml::write_yaml(basic, file.path(folder, "inception.yml"))
   folder
 }
 
@@ -46,15 +50,15 @@ test_that("a full set of files gives the answers worked by hand", {
   # The curve is a straight line from 0 to 400 m, so heights halfway between the gauges split
   # the catchment in two.
   folder <- make_catchment(list(
-    catchment_saar = 1000, hypsometric_file = "heights.csv",
-    rating_limbs = list(list(from = 0, to = 2, C = 1, a = 0, n = 1)),
-    flow_thresholds = list(QMED = 0.6)))
+    catchment_saar = 1000, hypsometric_file = "heights.csv"),
+    gauge = list(rating_limbs = list(list(from = 0, to = 2, C = 1, a = 0, n = 1)),
+                 thresholds = list(list(name = "QMED", flow = 0.6))))
   data.table::fwrite(data.frame(elevation = seq(0, 400, 10), area_fraction = seq(1, 0, -0.025)),
                      file.path(folder, "data", "heights.csv"))
   x <- run(folder)
 
   expect_s3_class(x, "flode_inception")
-  expect_equal(x$coverage$station, c("Flow station", "Flow station", "A", "B"))
+  expect_equal(x$coverage$station, c("Bridge", "Bridge", "A", "B"))
   expect_equal(x$coverage$readings_pct, rep(100, 4))
   expect_equal(x$annual_rain$average_mm, c(876, 1752))         # 8760 hours
   expect_equal(x$annual_rain$ratio, c(876 / 800, 1752 / 1250))
@@ -62,20 +66,23 @@ test_that("a full set of files gives the answers worked by hand", {
   # 0.4 x 0.1 x 1000/800 + 0.6 x 0.2 x 1000/1250
   expect_equal(range(x$catchment_rain$rain_mm), c(0.146, 0.146), tolerance = 1e-6)
   # Q = h, and the flow is the level.
-  expect_equal(x$comparison$summary$largest_difference, c(0, 0))
+  expect_equal(x$comparison$Bridge$summary$largest_difference, c(0, 0))
   expect_length(x$flags, 0)
-  expect_named(x$left_out, "Largest events")
+  expect_length(x$left_out, 0)
+  expect_null(x$draft)
 
   weights <- data.table::fread(file.path(folder, "inception", "tables", "gauge_weights.csv"))
   expect_equal(weights$weight_by_elevation, c(0.5, 0.5), tolerance = 0.03)
   rain <- readLines(file.path(folder, "inception", "pdm", "rainfall.csv"))
   expect_length(rain, 8761)
   html <- paste(readLines(x$report, warn = FALSE), collapse = "")
-  for (part in c("Water years", "Double mass", "Gauge weights", "Hypsometric|heights", "Rating",
-                 "Files for PDM for PCs")) {
+  for (part in c("River gauges", "Rain gauges", "Double mass", "Gauge weights",
+                 "Hypsometric|heights", "Rating review", "Files for PDM for PCs")) {
     expect_match(html, part)
   }
-  expect_output(print(x), "Test_Brook.*Nothing was flagged.*Largest events: no performance_file")
+  # What a person has to write is in the draft, not on the page, nor is a heading left bare.
+  expect_false(grepl("To write|Introduction|Flood history", html))
+  expect_output(print(x), "Test_Brook.*Nothing was flagged.*Report: ")
 })
 
 test_that("what is wrong with the data is flagged, and nothing stops", {
@@ -87,17 +94,17 @@ test_that("what is wrong with the data is flagged, and nothing stops", {
   a[24 * 100 + 1:720] <- 0                  # 30 days dry, while B has 24 x 0.2 x 30 = 144 mm
   b <- rep(0.2, 8760)
   b[c(5, 9)] <- -1
-  folder <- make_catchment(list(rating_limbs = list(
+  folder <- make_catchment(gauge = list(rating_limbs = list(
     list(from = 0, to = 1, C = 1, a = 0, n = 1),
     list(from = 1, to = 2, C = 1.1, a = 0, n = 1))), a = a, b = b, level = level, flow = flow)
   x <- run(folder)
   has <- function(text) expect_true(any(grepl(text, x$flags, fixed = TRUE)), info = text)
-  has("Flow station flow has 50.0% of its readings.")
+  has("Bridge flow has 50.0% of its readings.")
   has("B has 2 rain readings below zero, taken as missing.")
   has("A recorded no rain from 9 January 2011 to 7 February 2011")
   has("while the others averaged 144 mm.")
-  has("do not meet at 1 m: the flow steps by +0.1 m3/s (+10.0%).")
-  has("10.00% of levels are outside the rating.")
+  has("Bridge: the rating's limbs do not meet at 1 m: the flow steps by +0.1 m3/s (+10.0%).")
+  has("Bridge: 10.00% of levels are outside the rating.")
   expect_length(x$flags, 5)
   expect_output(print(x), "To look into")
   # Where B is missing A has all the weight.
@@ -116,10 +123,15 @@ test_that("a dry gauge is flagged at 50 mm, not below, and not across a missing 
 
 test_that("sections with nothing to work on are left out, with why", {
   folder <- make_catchment()
-  yaml::write_yaml(list(from_year = 2010L, to_year = 2010L, flow_file = "flow.csv"),
+  local_mocked_bindings(.inception_stations = function(ids) NULL)
+  local_mocked_bindings(.inception_download = function(...) stop("none there", call. = FALSE))
+  yaml::write_yaml(list(from_year = 2010L, to_year = 2010L, word_draft = FALSE,
+                        river_gauges = list(list(id = "0123", flow_file = "flow.csv"))),
                    file.path(folder, "inception.yml"))
   x <- run(folder)
-  expect_true(all(c("Level", "Rain", "Rating", "Largest events") %in% names(x$left_out)))
+  expect_identical(x$left_out, c("0123 level" = "none there",
+                                 "Rain" = "no rain_gauges in inception.yml",
+                                 "0123 rating" = "no ratings_file or rating_limbs"))
   expect_null(x$weights)
   expect_null(x$catchment_rain)
   expect_false(file.exists(file.path(folder, "inception", "pdm", "rainfall.csv")))
@@ -133,18 +145,26 @@ test_that("inception.yml's problems are all named at once", {
   folder <- make_catchment()
   expect_error(run(withr::local_tempdir()), "There is no inception.yml")
   yaml::write_yaml(list(
-    from_year = 2012L, to_year = 2010L, river_station = 1234L, min_coverage = 2,
-    flow_file = "gone.csv", rain_gauges = list(list(id = 55L, height = 3)),
-    rating_limbs = list(list(from = 0, to = 1)), flow_thresholds = 5),
+    from_year = 2012L, to_year = 2010L, min_coverage = 2,
+    rain_gauges = list(list(id = 55L, height = 3)), word_template = "none.docx",
+    river_gauges = list(
+      1234L,
+      list(id = "1", name = "Same", flow_file = "gone.csv", weir = "yes", datum = "high",
+           photo = "a.csv"),
+      list(id = "1", name = "Same", rating_limbs = list(list(from = 0, to = 1)),
+           thresholds = list(list(name = "Both", flow = 1, level = 2))))),
     file.path(folder, "inception.yml"))
   said <- tryCatch(run(folder), error = conditionMessage)
-  for (part in c("from_year", "river_station must be in quotes", "min_coverage", "gone.csv",
-                 "does not know: height", "needs an id, in quotes", "rating_limbs needs",
-                 "flow_thresholds must be names")) {
+  for (part in c("from_year", "each of river_gauges needs an id, in quotes", "min_coverage",
+                 "river gauge 1: flow_file: there is no file at", "does not know: weir",
+                 "datum must be a number", "photo must be a PNG", "none.docx",
+                 "does not know: height", "each of rain_gauges needs an id", "rating_limbs needs",
+                 "each of thresholds needs a name and either", "river_gauges have the same id",
+                 "river_gauges have the same name")) {
     expect_match(said, part, fixed = TRUE)
   }
   writeLines(c("from_year: 2010", "to_year: 2010"), file.path(folder, "inception.yml"))
-  expect_error(run(folder), "give a river_station")
+  expect_error(run(folder), "give some river_gauges or rain_gauges")
 })
 
 test_that("a finished period is downloaded once, and a failed chunk is not kept", {
@@ -171,8 +191,11 @@ test_that("a finished period is downloaded once, and a failed chunk is not kept"
 })
 
 test_that("the largest events are listed and the record around each asked for", {
-  folder <- make_catchment(list(river_station = "0123", performance_file = "events.csv",
-                                performance_events = 2L, event_hours = 24))
+  folder <- make_catchment(list(
+    performance_file = "events.csv", performance_events = 2L, event_hours = 24,
+    river_gauges = list(
+      list(id = "0123", name = "Bridge", flow_file = "flow.csv", level_file = "level.csv"),
+      list(id = "0456", name = "Mill", flow_file = "flow.csv", level_file = "level.csv"))))
   data.table::fwrite(data.frame(
     WISKI = "0123", Location = "Test", Type = "Flow", EventID = c(3, 1, 2),   # its rank
     Datetime_obs = c("2011-01-01 12:00:00", "2011-02-01 12:00:00", "2011-03-01 12:00:00"),
@@ -185,7 +208,10 @@ test_that("the largest events are listed and the record around each asked for", 
       structure(list(), files = "one.csv")
     }, .package = "reach.io")
   x <- run(folder)
-  expect_equal(x$events$value, c(9, 7))
+  # Mill has none in the table, so it gets the peaks of its own record.
+  expect_equal(x$events$value[x$events$site_id == "0123"], c(9, 7))
+  expect_equal(unique(x$events$value[x$events$site_id == "0456"]), 0.5)
+  expect_identical(x$left_out[["Mill performance events"]], "performance_file has none for it")
   expect_equal(asked, list(c(9, 7), 24, "events"))
   expect_match(paste(readLines(x$report, warn = FALSE), collapse = ""),
                "record around 1 of the 2 largest events.*one came to nothing")
@@ -198,12 +224,17 @@ test_that("a later rating that will not read is flagged", {
   testthat::local_mocked_bindings(read_operational_ratings = function(...) {
     data.table::as.data.table(limbs)
   }, .package = "reach.rate")
-  got <- .inception_rating(list(ratings_file = "x"))
+  gauge <- list(id = "0123", rating_station_id = NA_character_)
+  got <- .inception_rating(gauge, "x")
   expect_match(got$from, "rating 1, in force from 01 January 2000")
   expect_match(got$unused, "rating 2, a limb has a missing level")
   # An older one is no matter.
   limbs$start_date <- rev(limbs$start_date)
-  expect_null(.inception_rating(list(ratings_file = "x"))$unused)
+  expect_null(.inception_rating(gauge, "x")$unused)
+  # With several gauges, each has to say which station in the export is its own.
+  expect_error(.inception_rating(gauge, "x", only = FALSE), "rating_station_id")
+  gauge$rating_station_id <- "2"
+  expect_error(.inception_rating(gauge, "x"), "no rating for")
 })
 
 test_that("new_catchment() writes inception.yml, keeps it, and its practice data run", {
@@ -211,13 +242,135 @@ test_that("new_catchment() writes inception.yml, keeps it, and its practice data
   suppressMessages(new_catchment(folder, practice = TRUE))
   file <- file.path(folder, "inception.yml")
   expect_true(file.exists(file))
+  # As it comes it writes a Word draft too; that is tested below.
+  settings <- readLines(file)
+  writeLines(sub("word_draft: true", "word_draft: false", settings, fixed = TRUE), file)
   expect_silent(x <- run(folder))
   # The blocked funnel is found; the three-hour clock error is for compare_rain().
   expect_length(x$flags, 1)
   # Blocked from 1 October to 31 December, with some dry days either side.
   expect_match(x$flags, "Church Green recorded no rain from .+ September 2011 to .+ January 2012")
   expect_equal(sum(as.numeric(x$weights)), 1)
+  expect_identical(x$crossings$name, c("Large flood", "Flood alert", "Flood warning"))
+  expect_equal(x$descriptors$value[x$descriptors$descriptor == "AREA"], 60)
   writeLines("from_year: 1999", file)
   expect_message(new_catchment(folder, practice = TRUE), "Kept as they were.*inception.yml")
   expect_identical(readLines(file), "from_year: 1999")
+})
+
+test_that("gaps, crossings and peaks are those worked by hand", {
+  period <- .inception_period(2010, 2010)
+  # A record by the hour, from 10 days into the year to its end, with 24 steps missing from step 500
+  # and 23 from step 600.
+  value <- rep(0.5, 8760)
+  value[c(1:240, 500:523, 600:622)] <- NA
+  value[c(1000, 1002, 1025)] <- 2                  # 2 and then 23 hours apart: one crossing
+  value[1049] <- 1                                 # 24 hours on: another, exactly at the threshold
+  value[3000] <- 3
+  s <- list(data = data.frame(time = hours, value = value), step = 3600)
+  gaps <- .inception_gaps(s, period)
+  expect_equal(gaps$days, c(10, 1))
+  expect_equal(gaps$from, hours[c(1, 500)])
+  expect_equal(gaps$to, hours[c(240, 523)])
+
+  limits <- data.frame(name = c("Warning", "Never", "No record"),
+                       record = c("level", "level", "flow"), value = c(1, 9, 1))
+  got <- .inception_crossings(limits, list(level = s, flow = list(why = "none")))
+  expect_equal(got$crossings, c(3, 0, NA))
+  expect_equal(got$hours_above, c(5, 0, NA))
+  expect_identical(got$last, c(format(hours[3000], "%Y-%m-%d"), NA, NA))
+
+  # The peak at 1025 is within 5 days of 1000's, so it is the same event.
+  peaks <- .inception_peaks(s, 2)
+  expect_equal(peaks$value, c(3, 2))
+  expect_equal(peaks$time, hours[c(3000, 1000)])
+})
+
+test_that("descriptors are read from a .cd3, a web service CSV and a plain list", {
+  put <- function(...) {
+    file <- withr::local_tempfile(.local_envir = parent.frame())
+    writeLines(c(...), file)
+    file
+  }
+  cd3 <- put("[CDS DETAILS]", "NOMINAL AREA,55", "[DESCRIPTORS]", "IHDTM NGR,GB,404000,200200",
+             "CENTROID NGR,GB,404100,203700", "DTM AREA,60.5", "FARL,-9999", "RMED-1H,9.8", "[END]")
+  got <- .inception_descriptors(cd3)
+  expect_equal(c(got[["AREA"]], got[["RMED1H"]]), c(60.5, 9.8))
+  expect_false("FARL" %in% names(got))                    # -9999 is the archive's missing
+  expect_equal(attr(got, "outlet"), c(404000, 200200))
+  expect_equal(attr(got, "centroid"), c(404100, 203700))
+  web <- .inception_descriptors(put("VERSION,\"Made up\",1", "CATCHMENT,GB,404000,200200,ST 04 00",
+                                    "AREA,60.5", "SAAR,905"))
+  expect_equal(as.numeric(web[c("AREA", "SAAR")]), c(60.5, 905))
+  expect_equal(attr(web, "outlet"), c(404000, 200200))
+  expect_error(.inception_descriptors(put("time,value", "2020-01-01,3")), "no FEH catchment")
+  # A value no catchment can have is refused, and the report leaves the descriptors out.
+  bad <- put("AREA,60", "BFIHOST19,46")
+  expect_error(.inception_descriptors(bad), "BFIHOST19")
+  got <- .profile_descriptors(list(name = "Bridge", descriptors_file = bad))
+  expect_named(got$left_out, "Bridge descriptors")
+})
+
+test_that("what inception.yml leaves out comes from the API, and what it gives stands", {
+  stations <- data.frame(id = c("1", "2", "3"), station = c("Weir", "Weir", "Hill"),
+                         river = "River Test", easting = c(1, 2, 3), northing = c(4, 5, 6),
+                         records = "level")
+  attr(stations, "measures") <- data.frame(id = c("1", "1", "3"),
+                                           parameter = c("level", "level", "rainfall"),
+                                           notation = c("a", "b", "c"))
+  asked <- NULL
+  local_mocked_bindings(.inception_stations = function(ids) {
+    asked <<- ids
+    stations
+  })
+  testthat::local_mocked_bindings(record_span = function(measure_notation) {
+    day <- function(x) as.POSIXct(x, tz = "UTC")
+    data.frame(measure_notation, first = day(c("2005-01-01", "2001-01-01", "2010-01-01")),
+               last = day(c("2020-01-01", "2006-01-01", "2021-01-01")))
+  }, .package = "reach.io")
+  gauges <- .inception_rivers(list(
+    list(id = "1", river = "Mine", x = 99), "2", list(id = "9", name = "Own")), "")$gauges
+  gauges[[3]]$flow_file <- gauges[[3]]$level_file <- "own.csv"
+  s <- .inception_look_up(list(river_gauges = gauges,
+                               rain_gauges = .inception_gauges(list(list(id = "3")))$table))
+  expect_identical(asked, c("1", "2", "3"))               # 9 has files for both
+  # Two stations called Weir are told apart by their ids.
+  expect_identical(vapply(s$river_gauges, `[[`, "", "name"), c("Weir (1)", "Weir (2)", "Own"))
+  expect_identical(s$river_gauges[[1]][c("river", "x", "y")], list(river = "Mine", x = 99, y = 4))
+  expect_identical(s$rain_gauges$name, "Hill")
+  # Two level records: from the first of them to the last.
+  expect_equal(.span_of(s$spans, "1", "level"),
+               as.POSIXct(c("2001-01-01", "2020-01-01"), tz = "UTC"))
+  expect_null(.span_of(s$spans, "2", "level"))
+})
+
+test_that("the Word draft has the report's sections, and is never written over", {
+  skip_if_not(reach.utils::has_pandoc(), "pandoc is not installed")
+  folder <- make_catchment(list(word_draft = TRUE), gauge = list(
+    river = "Test Brook",
+    thresholds = list(list(name = "Warning", level = 0.4, target_area = "000FWF000"))))
+  x <- run(folder)
+  expect_identical(basename(x$draft), "inception_draft.docx")
+  unpacked <- withr::local_tempdir()
+  utils::unzip(x$draft, exdir = unpacked)
+  xml <- paste(readLines(file.path(unpacked, "word", "document.xml"), warn = FALSE), collapse = "")
+  headings <- regmatches(xml, gregexpr("Heading1\".*?</w:p>", xml))[[1]]
+  words <- c("Executive summary", "Introduction", "Catchment overview", "Hydrometric data",
+             "Existing forecast models", "Rating review", "Proposed approach",
+             "Files for PDM for PCs")
+  expect_length(headings, length(words))
+  for (i in seq_along(words)) expect_match(headings[i], words[i], fixed = TRUE)
+  for (part in c("To write: ", "Bridge, Test Brook", "000FWF000", "Flood history", "<w:drawing>")) {
+    expect_match(xml, part, fixed = TRUE)
+  }
+  before <- tools::md5sum(x$draft)
+  expect_identical(basename(run(folder)$draft), "inception_draft_2.docx")
+  expect_identical(tools::md5sum(x$draft), before)
+})
+
+test_that("without pandoc the rest is still written", {
+  testthat::local_mocked_bindings(has_pandoc = function() FALSE, .package = "reach.utils")
+  expect_message(x <- inception_report(make_catchment(list(word_draft = TRUE))), "No Word draft")
+  expect_null(x$draft)
+  expect_true(file.exists(x$report))
 })

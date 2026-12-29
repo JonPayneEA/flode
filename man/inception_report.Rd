@@ -10,25 +10,37 @@ inception_report(folder)
 \item{folder}{A catchment's folder holding \code{inception.yml}.}
 }
 \value{
-A \code{flode_inception} list, invisibly: \code{coverage}, \code{annual_rain}, \code{weights} (a
-\link[reach.basin:FlodeGaugeWeights]{reach.basin::FlodeGaugeWeights}, or \code{NULL}), \code{catchment_rain} (a data frame of \code{time} and
-\code{rain_mm}), \code{limb_joins}, \code{comparison} (\code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s result), \code{events},
-\code{left_out} (the sections left out, each with why), \code{flags} and \code{report} (the report's path).
+A \code{flode_inception} list, invisibly: \code{coverage}, \code{gaps}, \code{crossings}, \code{descriptors},
+\code{annual_rain}, \code{weights} (a \link[reach.basin:FlodeGaugeWeights]{reach.basin::FlodeGaugeWeights}, or \code{NULL}), \code{catchment_rain} (a
+data frame of \code{time} and \code{rain_mm}), \code{limb_joins}, \code{comparison} (a list by gauge of
+\code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{events}, \code{left_out} (what is left out, each
+with why), \code{flags}, and \code{report} and \code{draft} (the paths of the web page and the Word draft).
 Anything not worked out is \code{NULL}.
 }
 \description{
-The first look at a catchment before its PDM is built: what its gauges hold and how full they
-are, each water year of flow, level and rain, whether the rain gauges agree, how much each
-stands for, whether the rating's limbs meet and give the flow in the archive, and the largest
-floods. It reads \code{inception.yml} from the catchment's folder, which \code{\link[=new_catchment]{new_catchment()}} puts
-there, and downloads what it needs from the EA Hydrology API.
+The first look at a sub-basin before its PDMs are built. It reads \code{inception.yml} from the
+catchment's folder, which \code{\link[=new_catchment]{new_catchment()}} puts there, downloads what it needs from the EA
+Hydrology API, and writes the evidence as a web page and a draft of the inception report in Word.
 }
 \details{
-It covers rainfall-runoff models: one flow station, the rain on the catchment above it, and the
-files PDM for PCs reads. It does not cover river network models.
+It covers rainfall-runoff models: any number of river gauges, and the rain on the catchment.
+River network models have a place in the draft, but nothing here runs or tests them.
 
-Nothing in the settings is required beyond the years and one gauge. A section with nothing to
-work on is left out, and the report says which and why.
+Nothing in the settings is required beyond the years and one gauge. What has nothing to work on
+is left out, and the report says which and why.
+
+\strong{For each river gauge} it gives a profile: its details and FEH descriptors, when its records
+start and end, how full they are and where the gaps are, each water year of flow and level, how
+often each threshold was crossed, its largest events, and its rating: whether the limbs meet and
+give the flow in the archive. \strong{For each rain gauge} it gives the same but for thresholds,
+events and a rating, and then compares the gauges and weights them.
+
+\strong{The Word draft}, \code{inception_draft.docx}, has the sections of an inception report, from the
+executive summary to the proposed approach. What the data can answer is filled in. The rest is a
+prompt on a yellow ground or a table to fill in. Running it again never touches a draft: the new
+one is \code{inception_draft_2.docx}, and so on. It needs pandoc, which RStudio has; without it the
+rest is written and a message says so. \code{word_template} names a Word document to take the styles
+from.
 
 \strong{Flags.} They point at things to look into; none stops a run or changes the data. The report
 flags a record with less than \code{min_coverage} of its readings; rain below zero; a rain gauge that
@@ -36,19 +48,26 @@ recorded none while the others averaged 50 mm or more, as a blocked one does; a 
 full year, or no Thiessen weight; limbs that do not meet; levels outside the rating; and later
 ratings in the export that could not be used.
 
+\strong{Crossings.} Times at or above a threshold that are a day or more apart count as separate
+crossings, over the years the report covers.
+
+\strong{Largest events} come from the performance testing table. A gauge it does not have gets the
+highest peaks of its own record instead, each at least 5 days from a higher one.
+
 \strong{Catchment rain.} With a boundary, the gauges are weighted by Thiessen polygon, and adjusted
 for average annual rain (SAAR) if every gauge and the catchment have one. Without, they are
 averaged equally. At a step where some gauges are missing the rest share the weight; where all
 are missing the rain is missing.
 
-\strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it;
-\code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and, in \verb{pdm/}, the flow, level
-and catchment rain in the layout PDM for PCs reads, with the record around each of the largest
-floods in \verb{pdm/events/}. Downloads are kept in \verb{cache/} once a period has ended, so running it
-again is quick. Delete a file there to download it afresh.
+\strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it, made afresh
+each time; the Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,
+in \verb{pdm/}, each gauge's flow and level and the catchment rain in the layout PDM for PCs reads,
+with the record around each performance testing event in \verb{pdm/events/}. Downloads are kept in
+\verb{cache/} once a period has ended, so running it again is quick. Delete a file there to download
+it afresh.
 
-The performance testing table, the ratings export and SAAR values may be restricted. The report
-shows some of what they hold, so share it as you would share them.
+The performance testing table, the ratings export, FEH descriptors and SAAR values may be
+restricted. The report shows some of what they hold, so share it as you would share them.
 }
 \examples{
 \donttest{

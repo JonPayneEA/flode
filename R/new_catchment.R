@@ -13,16 +13,17 @@
 
 #' Set up a catchment's folder
 #'
-#' Makes the folder every module of a catchment works in: `data/` for the inputs, `rain.yml` for
-#' the rain comparison ([reach.forcing::compare_rain()], the `1_rain` module), `rating.yml` for the
+#' Makes the folder every module of a catchment works in: `data/` for the inputs, `rain.yml` for the
+#' rain comparison ([reach.forcing::compare_rain()], the `1_rain` module), `rating.yml` for the
 #' rating's review ([reach.rate::review_rating()], `2_rating`), `site.yml` for the calibration
 #' ([reach.hydro::check_record()], [reach.hydro::calibrate_site()], [reach.hydro::diagnose_site()]
 #' and [reach.hydro::input_uncertainty()], `3_checks` to `6_uncertainty`), and `postproc.yml` for
 #' the error correction ([reach.hydro::postprocess_site()], `7_postprocessing`), each from its
-#' template, which its own package keeps. `inception.yml` is for [inception_report()], the first look
-#' at the gauges before any of it. Each module writes its own numbered folder
-#' beside them when it runs, and [reach.utils::catchment_status()] writes `index.md`, which says
-#' what has been run and what is out of date. Existing files are never overwritten.
+#' template, which its own package keeps. `inception.yml` is for [inception_report()], the first
+#' look at the gauges before any of it, and the draft of the inception report. Each module writes
+#' its own numbered folder beside them when it runs, and [reach.utils::catchment_status()] writes
+#' `index.md`, which says what has been run and what is out of date. Existing files are never
+#' overwritten.
 #'
 #' A module's folder always has the same shape: `report.html` and `summary.md` (its findings),
 #' `handoff.yml` (all a later module reads of it), `settings_used.yml`, `tables/` and `plots/`.
@@ -32,7 +33,8 @@
 #' years of hourly made-up data and four gauges, Hill Farm's clock three hours late and Church
 #' Green's funnel blocked from October to December 2011. Its rating data are at 15 minutes
 #' (`stage.csv`, `flow_15min.csv`, `gaugings.csv` and `ratings.csv`), with the gaugings above
-#' 0.8 m up to 12% above the rating in force. `site.yml` is filled in for it, with no rain of
+#' 0.8 m up to 12% above the rating in force. Its catchment descriptors (`descriptors.csv`) are made
+#' up too. `site.yml` is filled in for it, with no rain of
 #' its own: it takes the rain `1_rain` recommends.
 #'
 #' ```r
@@ -88,7 +90,10 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   } else {
     writeLines(.catchment_inception_yml(practice), inception_file)
   }
-  if (practice) kept <- c(kept, .write_rating_practice(file.path(folder, "data")))
+  if (practice) {
+    kept <- c(kept, .write_rating_practice(file.path(folder, "data")),
+              .write_descriptors_practice(file.path(folder, "data")))
+  }
   if (length(kept)) {
     message("Kept as they were (new_catchment() never overwrites): ",
             paste(basename(kept), collapse = ", "))
@@ -238,8 +243,14 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   fill <- list(
     "  from_year:" = "  from_year: 2010",
     "  to_year:" = "  to_year: 2011",
-    "  flow_file:" = "  flow_file: flow_15min.csv",
-    "  level_file:" = "  level_file: stage.csv",
+    "  river_gauges:" = c(
+      "  river_gauges:", "    - id: \"PRACTICE\"", "      name: Practice Bridge",
+      "      river: Practice Brook", "      type: Flat V weir", "      datum: 21.4",
+      "      x: 404000", "      y: 200200", "      flow_file: flow_15min.csv",
+      "      level_file: stage.csv", "      descriptors_file: descriptors.csv", "      thresholds:",
+      "        - {name: Large flood, flow: 5}",
+      "        - {name: Flood alert, level: 0.7, target_area: \"000WAF000\", lead_hours: 4}",
+      "        - {name: Flood warning, level: 0.9, target_area: \"000FWF000\", lead_hours: 2}"),
     "  rain_gauges:" = c("  rain_gauges:", sprintf(
       "    - {id: \"%s\", name: %s, file: %s, x: %d, y: %d}", g$name, title, g$file, g$x, g$y)),
     "  boundary_file:" = "  boundary_file: boundary.csv",
@@ -252,4 +263,15 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   c("# Practice settings, made by new_catchment(practice = TRUE): ready to run. The data are made",
     "# up. On purpose, Hill Farm's clock is three hours late and Church Green's funnel is blocked",
     "# from October to December 2011.", template)
+}
+
+# Made-up FEH descriptors for the practice catchment, for inception_report().
+.write_descriptors_practice <- function(data_dir) {
+  path <- file.path(data_dir, "descriptors.csv")
+  if (file.exists(path)) return(path)
+  data.table::fwrite(data.frame(
+    descriptor = c("AREA", "ALTBAR", "ASPBAR", "ASPVAR", "BFIHOST19", "FARL", "LDP", "SAAR",
+                   "SPRHOST", "URBEXT2000"),
+    value = c(60, 112, 145, 0.21, 0.46, 0.98, 14.2, 905, 34.6, 0.012)), path)
+  character(0)
 }
