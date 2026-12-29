@@ -97,6 +97,7 @@
 #'   gauge with a boundary of its own: a table, and a list by gauge), `limb_joins`,
 #'   `comparison` (a list by gauge of
 #'   [reach.rate::compare_rated_flow()]'s results), `rating_differences`, `gauged`, `radar`,
+#'   `river_radar`,
 #'   `model_scores`, `model_peaks`, `events`, `left_out` (what is left out, each
 #'   with why), `flags`, and `report`, `words` and `draft` (the paths of the
 #'   web page, your words and the Word draft). Anything not worked out is `NULL`.
@@ -152,7 +153,10 @@ inception_report <- function(folder) {
   catchment <- .catchment_rain(rain, parts$weights$weights)
   own <- .part_river_rain(rivers, if (!whole) rain, s, grid)
   parts$own <- own
+  s <- .radar_for_whole(s, rivers, whole)
   parts$radar <- .part_radar(rain, catchment, s, period)
+  parts$river_radar <- .part_river_radar(rivers, rain, own$rain, catchment, s, period,
+                                         headed = !is.null(parts$radar$table))
   daily <- .inception_daily(rain)
   rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, daily, s)
   only <- length(rivers) == 1L
@@ -167,7 +171,8 @@ inception_report <- function(folder) {
     gauge_weights = parts$weights$table,
     river_gauge_weights = own$table, limb_joins = .bind(ratings, "joins"),
     rating_differences = .bind(ratings, "differences"), gauged = .bind(ratings, "gauged"),
-    radar = parts$radar$table, model_scores = .bind(models, "scores"),
+    radar = parts$radar$table, river_gauge_radar = parts$river_radar$table,
+    model_scores = .bind(models, "scores"),
     model_peaks = .bind(models, "peaks"),
     largest_events = .bind(profiles, "events"))
   exported <- .inception_exports(rivers, catchment, own$rain, events, s)
@@ -189,6 +194,7 @@ inception_report <- function(folder) {
       if (!is.null(gauges)) list(.h3("Rain gauges")),
       .blocks_of(rain_profiles),
       parts$rain$blocks, parts$weights$blocks, own$blocks, parts$radar$blocks,
+      parts$river_radar$blocks,
       .section_models(models, s$models),
       .section_ratings(ratings),
       .section_approach(rivers),
@@ -216,7 +222,8 @@ inception_report <- function(folder) {
          river_weights = own$table, river_rain = own$rain,
          limb_joins = tables$limb_joins, comparison = .comparisons(rivers, ratings),
          rating_differences = tables$rating_differences, gauged = tables$gauged,
-         radar = tables$radar, model_scores = tables$model_scores,
+         radar = tables$radar, river_radar = tables$river_gauge_radar,
+         model_scores = tables$model_scores,
          model_peaks = tables$model_peaks, events = tables$largest_events, left_out = left_out,
          flags = flags, report = report,
          words = words_file, draft = draft),
@@ -418,8 +425,8 @@ print.flode_inception <- function(x, ...) {
   }))
 }
 
-# Each gauge's daily rain against the mean of the others.
-.inception_double_mass <- function(daily, gauges, name = "double_mass") {
+# Each gauge's daily rain against the mean of the others, headed with `titles`.
+.inception_double_mass <- function(daily, gauges, name = "double_mass", titles = gauges) {
   series <- lapply(stats::setNames(gauges, gauges), function(g) {
     d <- data.frame(dateTime = as.POSIXct(daily$day), value = daily$rain[, g])
     reach.utils::hydro_series(d, "rainfall", "daily")
@@ -430,9 +437,9 @@ print.flode_inception <- function(x, ...) {
     .inception_chart(paste0(name, "_", k), function() {
       suppressMessages(reach.io::double_mass_plot(
         unname(series[-k]), series[[k]], output_units = "mm", weights_mode = "normalised",
-        weights_x = rep(1, length(gauges) - 1L), title = gauges[k],
+        weights_x = rep(1, length(gauges) - 1L), title = titles[k],
         label_x = paste(others, "(mm)"), label_y = paste(gauges[k], "(mm)")))
-    }, paste("Double mass:", gauges[k]), 5)
+    }, paste("Double mass:", titles[k]), 5)
   })
 }
 

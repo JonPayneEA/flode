@@ -61,7 +61,7 @@ name it in `word_template`.
 | Each river gauge | Details, FEH descriptors, start and end of the record, gaps of a day or more, each water year, threshold crossings, largest events | Description, spot gaugings, what Hydrometry and Telemetry say, suitability |
 | Each rain gauge | Details, start and end of the record, gaps, each water year | Comments, suitability |
 | Rain gauges compared | Cumulative rain, average annual rain, double mass, weights for the sub-basin and for each river gauge | |
-| Radar against the gauges | Rain from a HYRAD export against the weighted gauges, by water year and double mass | |
+| Radar against the gauges | Rain from a HYRAD export against the weighted gauges, by water year and double mass, for the sub-basin and for each river gauge | |
 | Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |
 | Rating review | The rating in use and the one in WISKI, with spot gaugings and thresholds, whether the limbs meet, rated against archived flow | How each was developed, hydraulics, water balance |
 | Proposed approach | The gauges, in tables to fill in | The rest |
@@ -127,6 +127,10 @@ gauges' weighted rain by the day from 09:00 GMT, on the days both have. HYRAD's 
 stand: the file does not say whether each is the start or the end of its step. More than 20% apart
 overall is flagged.
 
+Each river gauge can have its own `radar_file`, compared with the rain on its own catchment, so radar that
+reads low over one PDM and high over another shows. It needs the gauge's `boundary_file` too. If one
+export holds several catchments, name it once under `catchment` and give each river gauge its `radar_id`.
+
 ## Which function does what
 
 Which function does the work of each section of the inception analysis script. Section numbers are
@@ -164,4 +168,3 @@ the script's own; each function also works by itself.
 - The scores from the performance testing table. Its events are read; its scores are not.
 - The dates, datum and survey behind each rating, which are left to write.
 - Evaporation from HYRAD in the report. `reach.io::read_hyrad()` reads it.
-- HYRAD rain for each river gauge. `radar_file` is for the whole sub-basin.

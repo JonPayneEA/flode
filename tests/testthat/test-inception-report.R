@@ -439,6 +439,57 @@ test_that("HYRAD rain is compared on the days both have", {
   expect_match(run(folder)$left_out[["Radar rain"]], "evaporation, not rain")
 })
 
+test_that("each river gauge's radar is set against the rain of its own catchment", {
+  # A's polygon is west of 4 km and B's east of it. So Upper, 0 to 4 km, has A's 0.1 mm an hour and
+  # Lower, 4 to 10 km, has B's 0.2. One export holds both: 0.13 over Upper, which is 30% more, and
+  # 0.18 over Lower, 10% less.
+  radar <- function(id, value) paste0(id, format(hours, ",%Y,%m,%d,0,%d/%m/%Y,%H:%M,"), value)
+  heading <- "ID,Year,Month,Day,Minutes,Date,Time,rainfall(mm)"
+  square <- function(folder, from, to, name) {
+    data.table::fwrite(data.frame(x = c(from, to, to, from) * 1000, y = c(0, 0, 10, 10) * 1000),
+                       file.path(folder, "data", name))
+  }
+  gauge <- function(id, name, ...) {
+    list(id = id, name = name, flow_file = "flow.csv", level_file = "level.csv", ...)
+  }
+  rivers <- list(gauge("U", "Upper", boundary_file = "upper.csv", radar_id = "01"),
+                 gauge("L", "Lower", boundary_file = "lower.csv", radar_file = "lower_radar.csv"),
+                 gauge("M", "Mid", radar_id = "01"))
+  folder <- make_catchment(list(radar_file = "radar.csv", radar_id = "02", river_gauges = rivers))
+  square(folder, 0, 4, "upper.csv")
+  square(folder, 4, 10, "lower.csv")
+  # 02 is the whole, at the 0.16 the gauges give it.
+  writeLines(c("Made up", heading, radar("01", 0.13), radar("02", 0.16)),
+             file.path(folder, "data", "radar.csv"))
+  writeLines(c(heading, radar("03", 0.18)), file.path(folder, "data", "lower_radar.csv"))
+  x <- run(folder)
+  expect_equal(x$radar$difference_pct, c(0, 0), tolerance = 1e-6)
+  all <- x$river_radar[x$river_radar$water_year == "All", ]
+  expect_identical(all$station, c("Upper", "Lower"))
+  expect_equal(all$gauges_mm, 365 * 24 * c(0.1, 0.2), tolerance = 1e-6)
+  expect_equal(all$difference_pct, c(30, -10), tolerance = 1e-6)
+  expect_identical(grep("radar", x$flags, value = TRUE),
+                   "Upper: the radar has 30% more rain than the weighted gauges.")
+  expect_match(x$left_out[["Mid radar rain"]], "give a boundary_file")
+
+  # An ID with no file to look it up in.
+  folder <- make_catchment(list(river_gauges = rivers[1]))
+  square(folder, 0, 4, "upper.csv")
+  expect_error(run(folder), "radar_id needs a radar_file")
+})
+
+test_that("one river gauge's radar serves for the whole catchment", {
+  folder <- make_catchment(gauge = list(radar_file = "radar.csv"))
+  writeLines(c("Year,Month,Day,Minutes,Date,Time,rainfall(mm)",
+               paste0(format(hours, "%Y,%m,%d,0,%d/%m/%Y,%H:%M,"), 0.12)),
+             file.path(folder, "data", "radar.csv"))
+  x <- run(folder)
+  # 0.12 against 0.16, once and not twice.
+  expect_equal(x$radar$difference_pct, c(-25, -25), tolerance = 1e-6)
+  expect_null(x$river_radar)
+  expect_length(grep("radar", x$flags), 1)
+})
+
 test_that("the largest events are listed and the record around each asked for", {
   folder <- make_catchment(list(
     performance_file = "events.csv", performance_events = 2L, event_hours = 24,

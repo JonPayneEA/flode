@@ -23,6 +23,9 @@ period:
 #                         CSV of names and values
 #   boundary_file         the area its PDM covers, as boundary_file below: its own weights and rain
 #   catchment_saar        that area's SAAR, mm; left out, the one in descriptors_file is used
+#   radar_file            HYRAD's CSV of the average rain over that area, as radar_file below
+#   radar_id              that area's ID in the file, where the file holds more than one; on its own,
+#                         it is looked up in the radar_file below
 #   photo                 a photograph, PNG or JPEG
 #   thresholds            each a name and a flow or a level, drawn on its charts and its crossings
 #                         counted; with target_area and lead_hours if it has them
@@ -75,6 +78,7 @@ catchment:
   catchment_saar: null      # the catchment's SAAR, mm: with every gauge's saar, adjusts for it
   hypsometric_file: null    # a CSV of elevation and area_fraction, the share at or above it
   radar_file: null          # HYRAD's CSV of the catchment's average rain, to set against the gauges
+  radar_id: null            # its ID in the file, in quotes, where the file holds more than one
 
 rating:
   ratings_file: null        # the operational ratings export, for every gauge
