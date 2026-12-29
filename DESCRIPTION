@@ -52,6 +52,7 @@ Remotes:
     JonPayneEA/reach.forcing,
     JonPayneEA/reach.validate
 Suggests:
+    ncdf4,
     testthat (>= 3.0.0),
     pak,
     remotes,

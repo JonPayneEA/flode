@@ -29,7 +29,8 @@
     cells <- sf::st_as_sf(cbind(at, saar = as.vector(grid$values)), coords = c("x", "y"),
                           crs = 27700)
   } else {
-    cells <- sf::read_sf(path)
+    # Not read_sf(), which needs tibble; `optional` keeps a name such as 1991to2020 as it is.
+    cells <- sf::st_read(path, quiet = TRUE, optional = TRUE)
     .check(!is.na(sf::st_crs(cells)),
            paste("saar_file does not say what its coordinates are:", path))
     column <- intersect(c(.saar_columns[[dataset]], "saar"), names(cells))
