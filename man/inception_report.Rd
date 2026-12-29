@@ -13,7 +13,8 @@ inception_report(folder)
 A \code{flode_inception} list, invisibly: \code{coverage}, \code{gaps}, \code{crossings}, \code{descriptors},
 \code{annual_rain}, \code{weights} (a \link[reach.basin:FlodeGaugeWeights]{reach.basin::FlodeGaugeWeights}, or \code{NULL}), \code{catchment_rain} (a
 data frame of \code{time} and \code{rain_mm}), \code{limb_joins}, \code{comparison} (a list by gauge of
-\code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{events}, \code{left_out} (what is left out, each
+\code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{rating_differences}, \code{gauged}, \code{radar},
+\code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
 web page, your words and the Word draft). Anything not worked out is \code{NULL}.
 }
@@ -35,6 +36,12 @@ often each threshold was crossed, its largest events, and its rating: whether th
 give the flow in the archive. \strong{For each rain gauge} it gives the same but for thresholds,
 events and a rating, and then compares the gauges and weights them.
 
+\strong{Its rating} is set against the one in WISKI, if \code{inception.yml} gives its limbs, and against
+the spot gaugings. \strong{For each model in use} it gives what is known of it and, with a file of what it
+simulated, its NSE and KGE, and the error in the size, time and volume of the largest peaks. No
+score is called good or bad. \strong{Radar rain} exported from HYRAD is compared with the gauges, on
+the days both have. HYRAD's times are used as they stand.
+
 \strong{The report} has the sections of an inception report, from the executive summary to the proposed
 approach. What the data can answer is filled in. The rest is a prompt on a yellow ground.
 
@@ -52,8 +59,10 @@ document to take the styles from.
 \strong{Flags.} They point at things to look into; none stops a run or changes the data. The report
 flags a record with less than \code{min_coverage} of its readings; rain below zero; a rain gauge that
 recorded none while the others averaged 50 mm or more, as a blocked one does; a gauge with no
-full year, or no Thiessen weight; limbs that do not meet; levels outside the rating; and later
-ratings in the export that could not be used.
+full year, or no Thiessen weight; radar more than 20\% above or below the gauges; limbs that do not
+meet; levels outside the rating; later ratings in the export that could not be used; a WISKI
+rating more than 5\% from the one in use at a threshold or the highest level; and a limb whose
+gaugings, three or more, sit more than 5\% to one side of it.
 
 \strong{Crossings.} Times at or above a threshold that are a day or more apart count as separate
 crossings, over the years the report covers.

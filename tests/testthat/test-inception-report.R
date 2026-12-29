@@ -148,10 +148,13 @@ test_that("inception.yml's problems are all named at once", {
   yaml::write_yaml(list(
     from_year = 2012L, to_year = 2010L, min_coverage = 2,
     rain_gauges = list(list(id = 55L, height = 3)), word_template = "none.docx",
+    match_hours = 0,
+    models = list(list(type = "PDM"), list(name = "M", flow_file = "a.csv", score_from = "May"),
+                  list(name = "M", gauge = "77", colour = "red")),
     river_gauges = list(
       1234L,
       list(id = "1", name = "Same", flow_file = "gone.csv", weir = "yes", datum = "high",
-           photo = "a.csv"),
+           photo = "a.csv", wiski_limbs = list(list(C = 1))),
       list(id = "1", name = "Same", rating_limbs = list(list(from = 0, to = 1)),
            thresholds = list(list(name = "Both", flow = 1, level = 2))))),
     file.path(folder, "inception.yml"))
@@ -160,6 +163,10 @@ test_that("inception.yml's problems are all named at once", {
                  "river gauge 1: flow_file: there is no file at", "does not know: weir",
                  "datum must be a number", "photo must be a PNG", "none.docx",
                  "does not know: height", "each of rain_gauges needs an id", "rating_limbs needs",
+                 "wiski_limbs needs",
+                 "match_hours must be above 0", "each of models needs a name",
+                 "model M: give the gauge", "score_from must be a date", "does not know: colour",
+                 "gauge 77 is not one of river_gauges", "models have the same name",
                  "each of thresholds needs a name and either", "river_gauges have the same id",
                  "river_gauges have the same name")) {
     expect_match(said, part, fixed = TRUE)
@@ -189,6 +196,119 @@ test_that("a finished period is downloaded once, and a failed chunk is not kept"
   expect_equal(calls, 2)
   expect_equal(again$time, first$time)
   expect_equal(again$value, first$value)
+})
+
+test_that("the WISKI rating and the gaugings are set against the rating in use", {
+  # Level runs from 0.5 to 1.5 m. In use Q = h; in WISKI Q = 1.1 h, but only up to 1.2 m.
+  folder <- make_catchment(gauge = list(
+    rating_limbs = list(list(from = 0, to = 1, C = 1, a = 0, n = 1),
+                        list(from = 1, to = 999, C = 1, a = 0, n = 1)),
+    wiski_limbs = list(list(from = 0, to = 1.2, C = 1.1, a = 0, n = 1)),
+    thresholds = list(list(name = "Warning", level = 1), list(name = "QMED", flow = 1.3)),
+    gaugings_file = "gaugings.csv"), level = seq(0.5, 1.5, length.out = 8760))
+  gaugings <- data.frame(
+    `Station number` = c("0123", "0123", "0123", "0123", "9999", "0123"),
+    Date = "01/02/2009", Time = "12:00:00", Stage = c(0.5, 0.6, 0.8, 1.1, 0.7, 0.9),
+    Flow = c(0.55, 0.66, 0.88, 1.1, 7, NA), check.names = FALSE)
+  data.table::fwrite(gaugings, file.path(folder, "data", "gaugings.csv"))
+  x <- run(folder)
+  d <- x$rating_differences
+  expect_identical(d$at, c("Warning", "Highest recorded"))
+  expect_equal(d$in_use_cms, c(1, 1.5))
+  expect_equal(d$wiski_cms, c(1.1, NA))
+  expect_equal(d$difference_pct, c(10, NA))
+  # Three gaugings sit 10% above limb 1 in use, and on WISKI's; the one on limb 2 is on it. The
+  # other station's and the one with no flow are not used.
+  expect_identical(x$gauged$rating, c("In use", "In use", "WISKI"))
+  expect_equal(x$gauged$gaugings, c(3, 1, 4))
+  expect_equal(x$gauged$middle_difference_pct, c(10, 0, 0))
+  expect_equal(x$gauged$highest_gauged_m, c(0.8, 1.1, 1.1))
+  expect_identical(x$flags, c(
+    "Bridge: at 1 m (warning) the WISKI rating gives 10% more flow than the one in use.",
+    paste("Bridge: the 3 gaugings on limb 1 of the in-use rating are 10% above it, taking the",
+          "middle one.")))
+  expect_match(paste(readLines(x$report, warn = FALSE), collapse = ""),
+               "4 gaugings. The highest is at 1.1 m; the level has reached 1.5 m. 1 more in")
+  # An export of other stations is left out, with why, and the rest still runs.
+  gaugings[["Station number"]] <- c("1", "2")
+  data.table::fwrite(gaugings, file.path(folder, "data", "gaugings.csv"))
+  x <- run(folder)
+  expect_match(x$left_out[["Bridge spot gaugings"]], "more than one station")
+  expect_null(x$gauged)
+})
+
+test_that("a WISKI rating alone is reviewed", {
+  x <- run(make_catchment(gauge = list(
+    wiski_limbs = list(list(from = 0, to = 2, C = 1, a = 0, n = 1)))))
+  expect_equal(x$comparison$Bridge$summary$largest_difference, c(0, 0))
+  expect_identical(x$left_out[["Bridge rating"]], "no ratings_file or rating_limbs")
+  expect_null(x$rating_differences)
+})
+
+test_that("a model is scored against its gauge, and one without a file is described", {
+  # One peak of 11 at step 5000 over a flow of 1. The model holds 2 and peaks at 9, 3 hours later.
+  flow <- rep(1, 8760)
+  flow[4999:5001] <- c(6, 11, 6)
+  sim <- rep(2, 8760)
+  sim[5002:5004] <- c(5, 9, 5)
+  models <- list(
+    list(name = "BRIDGE_PDM", type = "PDM", gauge = "0123", flow_file = "sim.csv",
+         description = "Calibrated in 2015 to the ten largest events.", score_from = "2010-11-01"),
+    list(name = "BRIDGE_FMP", type = "FMP"))
+  folder <- make_catchment(list(models = models, performance_events = 1, volume_hours = 6),
+                           flow = flow)
+  data.table::fwrite(data.frame(time = format(hours, "%Y-%m-%d %H:%M:%S"), value = sim),
+                     file.path(folder, "data", "sim.csv"))
+  x <- run(folder)
+  p <- x$model_peaks
+  expect_equal(c(p$obs, p$sim, p$error), c(11, 9, -2))
+  expect_equal(p$timing_h, 3)
+  # 13 steps: observed 10 + 23 = 33, simulated 2 x 10 + 19 = 39.
+  expect_equal(p$volume_error_pct, 100 * 6 / 33)
+  fit <- x$model_scores
+  expect_equal(nrow(fit), 1)
+  expect_identical(c(fit$from, fit$to), c("2010-11-01", "2011-10-01"))
+  # The first 735 hours, to the end of October, are not scored: from 09:00 on the 1st, 15 hours
+  # and 30 days.
+  expect_equal(fit$steps, 8760 - 735)
+  # Observed: 8022 steps at 1 and 23. Simulated: 8022 at 2 and 19.
+  expect_equal(fit$bias_pct, 100 * (8022 * 2 + 19 - 8022 - 23) / (8022 + 23))
+  expect_identical(x$left_out[["BRIDGE_FMP scores"]],
+                   "no flow_file or level_file of what it simulated")
+  html <- paste(readLines(x$report, warn = FALSE), collapse = "")
+  expect_match(html, "Calibrated in 2015 to the ten largest events")
+  expect_match(html, "To write: Say what the model covers")
+})
+
+test_that("a level model has no percentages, and one out of time is left out", {
+  level <- 0.5 + sin(seq_len(8760) / 50) / 10
+  models <- list(list(name = "L", gauge = "0123", level_file = "level.csv"),
+                 list(name = "OLD", gauge = "0123", level_file = "level.csv",
+                      score_from = "2015-01-01"))
+  x <- run(make_catchment(list(models = models), level = level))
+  expect_equal(x$model_scores$NSE, 1)
+  expect_true(is.na(x$model_scores$bias_pct))
+  expect_true(all(is.na(x$model_peaks$volume_error_pct)))
+  expect_match(x$left_out[["OLD scores"]], "no time in common")
+})
+
+test_that("HYRAD rain is compared on the days both have", {
+  # The gauges' weighted rain is 0.4 x 0.1 + 0.6 x 0.2 = 0.16 mm an hour. The radar has 0.12,
+  # which is 25% less, and lacks one hour of the second day.
+  radar <- function(value, keep = TRUE, unit = "rainfall(mm)") {
+    c("Made up", paste0("Year,Month,Day,Minutes,Date,Time,", unit),
+      paste0(format(hours, "%Y,%m,%d,0,%d/%m/%Y,%H:%M,"), value)[keep])
+  }
+  folder <- make_catchment(list(radar_file = "radar.csv"))
+  file <- file.path(folder, "data", "radar.csv")
+  writeLines(radar(0.12, -30), file)
+  x <- run(folder)
+  expect_equal(x$radar$days, c(364, 364))
+  expect_equal(x$radar$gauges_mm, rep(364 * 24 * 0.16, 2), tolerance = 1e-6)
+  expect_equal(x$radar$radar_mm, rep(364 * 24 * 0.12, 2))
+  expect_identical(x$flags, "The radar has 25% less rain than the weighted gauges.")
+  writeLines(radar(2, unit = "evaporation(mmpday)"), file)
+  expect_match(run(folder)$left_out[["Radar rain"]], "evaporation, not rain")
 })
 
 test_that("the largest events are listed and the record around each asked for", {
@@ -245,9 +365,16 @@ test_that("new_catchment() writes inception.yml, keeps it, and its practice data
   expect_true(file.exists(file))
   expect_silent(x <- run(folder))
   # The blocked funnel is found; the three-hour clock error is for compare_rain().
-  expect_length(x$flags, 1)
+  expect_length(x$flags, 4)
   # Blocked from 1 October to 31 December, with some dry days either side.
-  expect_match(x$flags, "Church Green recorded no rain from .+ September 2011 to .+ January 2012")
+  expect_match(x$flags[1], "Church Green recorded no rain from .+ September 2011 to .+ January 2012")
+  # The gaugings above 0.8 m are of a rating up to 12% above the one in use, as WISKI's is.
+  expect_match(x$flags[2:3], "the WISKI rating gives .+ more flow than the one in use")
+  expect_match(x$flags[4], "the 15 gaugings on limb 2 of the in-use rating are .+ above it")
+  # The made-up model is 10% low and two hours late; the radar is about 8% low.
+  expect_equal(x$model_scores$bias_pct, -10, tolerance = 0.01)
+  expect_equal(x$model_scores$middle_timing_hours, 2)
+  expect_equal(x$radar$difference_pct[3], -8, tolerance = 0.3)
   expect_equal(sum(as.numeric(x$weights)), 1)
   expect_identical(x$crossings$name, c("Large flood", "Flood alert", "Flood warning"))
   expect_equal(x$descriptors$value[x$descriptors$descriptor == "AREA"], 60)

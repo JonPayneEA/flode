@@ -11,6 +11,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 - `inception_report()` gathers the evidence that opens a PDM build and writes the inception report as a web page, from one settings file, `inception.yml`, which `new_catchment()` adds. It takes any number of river gauges and gives each a profile: details, FEH descriptors, when the record starts and ends, gaps, each water year, threshold crossings, largest events and rating. The rain gauges have profiles too, and are compared and weighted. It fills in what the data can answer and leaves prompts for the rest. What you write in `inception_words.md` takes the prompts' places, and running it again keeps it. `word_draft: true` writes the report in Word too. River network models are not run or tested
+- `inception_report()` sets the rating in use beside the one in WISKI (`wiski_limbs`) and the spot gaugings (`gaugings_file`), scores the models in use against their gauges (`models`), and compares HYRAD's catchment rain with the gauges (`radar_file`)
 - `new_catchment()` sets up a catchment's folder and `set_catchment()` changes its settings by name. They come from `reach.hydro` and write the same files, `rating.yml` now from `reach.rate`'s own template
 - `run_catchment()` runs a catchment's modules in order, stopping where a person has to decide. It comes from `reach.hydro` and works as before
 - `reach.meteo`, `reach.network`, `reach.postproc`, `reach.rate` and `reach.basin` added to the core sub-packages

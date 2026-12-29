@@ -37,7 +37,7 @@
     time < as.POSIXct("2012-01-01", tz = "UTC")
   caught[[2]][blocked] <- 0
   list(time = river$forcing$time, flow = river$observed, pet = river$forcing$pet,
-       rain = caught, gauges = gauges, boundary = boundary)
+       catchment = rain, rain = caught, gauges = gauges, boundary = boundary)
 }
 
 # The practice catchment's rating data, at 15 minutes, from .rain_practice_data()'s hourly

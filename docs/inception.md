@@ -61,12 +61,43 @@ name it in `word_template`.
 | Each river gauge | Details, FEH descriptors, start and end of the record, gaps of a day or more, each water year, threshold crossings, largest events | Description, spot gaugings, what Hydrometry and Telemetry say, suitability |
 | Each rain gauge | Details, start and end of the record, gaps, each water year | Comments, suitability |
 | Rain gauges compared | Cumulative rain, average annual rain, double mass, weights | |
-| Existing forecast models | | All of it |
-| Rating review | The rating in use, whether its limbs meet, rated against archived flow | IMFS against WISKI, hydraulics, water balance |
+| Radar against the gauges | Rain from a HYRAD export against the weighted gauges, by water year and double mass | |
+| Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |
+| Rating review | The rating in use and the one in WISKI, with spot gaugings and thresholds, whether the limbs meet, rated against archived flow | How each was developed, hydraulics, water balance |
 | Proposed approach | The gauges, in tables to fill in | The rest |
 
 A threshold's crossings are counted over the years the report covers. Times at or above it that are a
 day or more apart count as separate crossings.
+
+## The ratings
+
+The rating in use comes from `ratings_file` or `rating_limbs`. Give the one in WISKI as `wiski_limbs`,
+and the spot gaugings as `gaugings_file`. The report draws them together, with the gauge's thresholds as
+lines: add QMED and bankfull to the thresholds to see them there.
+
+It flags a WISKI rating more than 5% from the one in use at a threshold or the highest level recorded.
+It also flags a limb with three or more gaugings whose middle difference from it is over 5%. Every
+gauging in the file counts, whatever its date.
+
+## The models in use
+
+List each under `models`, with its name in IMFS and whatever else is known. With a CSV of the flow or
+level it simulated and the gauge it forecasts, the report gives:
+
+- NSE, KGE and, for flow, bias, over the times both have;
+- for each of the highest peaks, the error in its size and time and, for flow, in its volume;
+- a chart of the six largest events.
+
+The simulated peak is the highest value within `match_hours` of the observed one. Use `score_from` to
+pass over a warm-up. Nothing here says whether a score is good enough: that is for the team's
+performance standards.
+
+## Radar rain from HYRAD
+
+`radar_file` takes the CSV HYRAD exports for the catchment's average rain. It is compared with the
+gauges' weighted rain by the day from 09:00 GMT, on the days both have. HYRAD's times are used as they
+stand: the file does not say whether each is the start or the end of its step. More than 20% apart
+overall is flagged.
 
 ## Which function does what
 
@@ -84,6 +115,7 @@ the script's own; each function also works by itself.
 | 6. Double mass | `reach.io::double_mass_plot()` |
 | 7. Thiessen, SAAR and annual rain | `reach.basin::thiessen_weights()`, `reach.basin::saar_adjusted_weights()`, `reach.forcing::average_annual_rain()` |
 | 8. Hypsometric curve | `reach.basin::plot_hypsometric_curve()`, `reach.basin::elevation_weights()` |
+| 6b. HYRAD rain or evaporation | `reach.io::read_hyrad()` |
 | 9. Rating curves | `reach.rate::plot_rating_curves()`, `reach.rate::check_limb_continuity()` |
 | 10. Rated against observed | `reach.rate::compare_rated_flow()` |
 | WISKI `.all` files | `reach.io::ingest_all_file()` |
@@ -101,7 +133,7 @@ the script's own; each function also works by itself.
 
 ## Not in flode yet
 
-- A reader for the HYRAD catchment-average CSV, which section 6 compares gauges with.
-- Spot gaugings and the WISKI rating beside the one in use, in the rating review.
-- The scores of the models in use.
+- The scores from the performance testing table. Its events are read; its scores are not.
+- The dates, datum and survey behind each rating, which are left to write.
+- Evaporation from HYRAD in the report. `reach.io::read_hyrad()` reads it.
 - A boundary and weights for each river gauge. There is one boundary for the whole sub-basin.

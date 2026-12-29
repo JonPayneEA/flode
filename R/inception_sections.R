@@ -26,6 +26,13 @@
   reach.utils::report_table(table, caption, ...)
 }
 
+# A table with its percentages to one decimal place.
+.pct_round <- function(table) {
+  pct <- grep("_pct$", names(table))
+  table[pct] <- lapply(table[pct], round, 1)
+  table
+}
+
 # A table with nothing in it but its headings, for a person to fill in. `first` fills its first
 # column. It goes in inception_words.md and the Word draft, after its prompt.
 .to_fill <- function(columns, caption, first = character(0), rows = max(4L, length(first))) {
@@ -203,7 +210,19 @@
        .prompt("Name the gauges near the catchment that are not used, and why."))
 }
 
-.section_models <- function() {
+# `parts` is .part_model()'s result for each of `models`, the settings' own.
+.section_models <- function(parts, models) {
+  if (length(parts)) {
+    each <- do.call(rbind, lapply(models, function(m) {
+      data.frame(name_in_IMFS = m$name, type = m$type, river = m$river, gauge = m$gauge,
+                 report = m$report)
+    }))
+    return(c(list(.h2("Existing forecast models"),
+                  .h3("The network"),
+                  .prompt("Describe how the models in IMFS feed one another, and add a schematic."),
+                  .show(each, "Models in use")),
+             .blocks_of(parts)))
+  }
   list(.h2("Existing forecast models"),
        .h3("The network"),
        .prompt("Describe how the models in IMFS feed one another, and add a schematic."),

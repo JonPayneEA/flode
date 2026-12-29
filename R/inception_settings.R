@@ -13,7 +13,8 @@
 .inception_defaults <- function() {
   list(from_year = NULL, to_year = NULL, river_gauges = NULL, rain_gauges = NULL,
        boundary_file = NULL, catchment_saar = NULL, hypsometric_file = NULL, ratings_file = NULL,
-       performance_file = NULL, performance_events = 10, event_hours = 72,
+       performance_file = NULL, performance_events = 10, event_hours = 72, radar_file = NULL,
+       models = NULL, match_hours = 12, volume_hours = 36,
        data_folder = "data", output_folder = "inception", min_coverage = 0.9, pdm_files = TRUE,
        word_draft = FALSE, word_template = NULL)
 }
@@ -40,6 +41,9 @@
   need(whole(s$performance_events) && s$performance_events >= 1,
        "performance_events must be a whole number of 1 or more")
   need(.one_number(s$event_hours) && s$event_hours >= 0, "event_hours must be 0 or more")
+  for (key in c("match_hours", "volume_hours")) {
+    need(.one_number(s[[key]]) && s[[key]] > 0, key, " must be above 0")
+  }
   for (key in c("pdm_files", "word_draft")) {
     need(isTRUE(s[[key]]) || isFALSE(s[[key]]), key, " must be true or false")
   }
@@ -54,9 +58,12 @@
   gauges <- .inception_gauges(s$rain_gauges)
   problems <- c(problems, rivers$problems, gauges$problems)
   s$river_gauges <- rivers$gauges
+  models <- .inception_models(s$models, vapply(rivers$gauges, `[[`, "", "id"), in_data)
+  problems <- c(problems, models$problems)
+  s$models <- models$models
   s$rain_gauges <- gauges$table
   for (key in c("boundary_file", "hypsometric_file", "ratings_file", "performance_file",
-                "word_template")) {
+                "radar_file", "word_template")) {
     if (is.null(s[[key]])) next
     got <- .inception_file(s[[key]], in_data)
     s[[key]] <- got$path
@@ -98,8 +105,8 @@
   say <- function(...) problems <<- c(problems, paste0(...))
   words <- c("name", "river", "type", "rating_station_id")
   numbers <- c("datum", "x", "y")
-  files <- c("flow_file", "level_file", "descriptors_file", "photo")
-  known <- c("id", words, numbers, files, "thresholds", "rating_limbs")
+  files <- c("flow_file", "level_file", "descriptors_file", "gaugings_file", "photo")
+  known <- c("id", words, numbers, files, "thresholds", "rating_limbs", "wiski_limbs")
   gauges <- lapply(as.list(x), function(g) {
     if (!is.list(g)) g <- list(id = g)
     odd <- setdiff(names(g), known)
@@ -130,10 +137,12 @@
       say(who, "photo must be a PNG or a JPEG")
     }
     limits <- .inception_thresholds(g$thresholds)
-    limbs <- .inception_limbs(g$rating_limbs)
-    for (p in c(limits$problems, limbs$problems)) say(who, p)
+    limbs <- .inception_limbs(g$rating_limbs, "rating_limbs")
+    wiski <- .inception_limbs(g$wiski_limbs, "wiski_limbs")
+    for (p in c(limits$problems, limbs$problems, wiski$problems)) say(who, p)
     out$thresholds <- limits$table
     out$limbs <- limbs$table
+    out$wiski <- wiski$table
     out
   })
   gauges <- Filter(Negate(is.null), gauges)
@@ -142,6 +151,50 @@
   if (anyDuplicated(.file_id(ids))) say("two of river_gauges have the same id")
   if (anyDuplicated(names[!is.na(names)])) say("two of river_gauges have the same name")
   list(gauges = gauges, problems = unique(problems))
+}
+
+# The models in use, as a list with one entry each: words not given are NA, files not given NULL.
+.inception_models <- function(x, gauges, folder) {
+  problems <- character(0)
+  say <- function(...) problems <<- c(problems, paste0(...))
+  words <- c("type", "river", "gauge", "description", "report", "score_from")
+  files <- c("flow_file", "level_file")
+  models <- lapply(as.list(x), function(m) {
+    if (!is.list(m)) m <- list(name = m)
+    odd <- setdiff(names(m), c("name", words, files))
+    if (length(odd)) say("models does not know: ", paste(odd, collapse = ", "))
+    if (!.one_text(m$name)) {
+      say("each of models needs a name")
+      return(NULL)
+    }
+    who <- paste0("model ", m$name, ": ")
+    out <- list(name = m$name)
+    for (key in words) {
+      if (length(m[[key]]) > 1L) say(who, key, " must be one entry")
+      out[[key]] <- if (length(m[[key]]) == 1L) as.character(m[[key]]) else NA_character_
+    }
+    for (key in files) {
+      if (is.null(m[[key]])) next
+      got <- .inception_file(m[[key]], folder)
+      if (!is.null(got$problem)) say(who, key, got$problem)
+      out[[key]] <- got$path
+    }
+    simulated <- sum(files %in% names(m))
+    if (simulated == 2L) say(who, "give a flow_file or a level_file, not both")
+    if (simulated && is.na(out$gauge)) say(who, "give the gauge its file is to be scored against")
+    if (!is.na(out$gauge) && !out$gauge %in% gauges) {
+      say(who, "gauge ", out$gauge, " is not one of river_gauges")
+    }
+    if (!is.na(out$score_from) && is.na(as.Date(out$score_from, format = "%Y-%m-%d"))) {
+      say(who, "score_from must be a date such as \"2015-10-01\"")
+    }
+    out
+  })
+  models <- Filter(Negate(is.null), models)
+  if (anyDuplicated(.file_id(vapply(models, `[[`, "", "name")))) {
+    say("two of models have the same name")
+  }
+  list(models = models, problems = unique(problems))
 }
 
 # An id as it can stand in a file's name.
@@ -203,7 +256,7 @@
   list(table = out, problems = unique(problems))
 }
 
-.inception_limbs <- function(x) {
+.inception_limbs <- function(x, key) {
   if (!length(x)) return(list(table = NULL, problems = character(0)))
   keys <- c("from", "to", "C", "a", "n")
   ok <- vapply(x, function(l) {
@@ -211,7 +264,7 @@
   }, logical(1))
   if (!all(ok)) {
     return(list(table = NULL,
-                problems = "each of rating_limbs needs the numbers from, to, C, a and n"))
+                problems = paste("each of", key, "needs the numbers from, to, C, a and n")))
   }
   table <- do.call(rbind, lapply(x, function(l) as.data.frame(l[keys])))
   names(table) <- c("lower_level", "upper_level", "C", "a", "n")

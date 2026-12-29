@@ -36,12 +36,12 @@
 }
 
 # A table of what is known of a gauge, a line each.
-.details <- function(...) {
+.details <- function(..., title = "The gauge") {
   x <- list(...)
   value <- vapply(x, function(v) {
     if (is.na(v)) "not given" else if (is.numeric(v)) format(v, scientific = FALSE) else v
   }, character(1))
-  reach.utils::report_table(data.frame(Item = names(x), Detail = unname(value)), "The gauge")
+  reach.utils::report_table(data.frame(Item = names(x), Detail = unname(value)), title)
 }
 
 .photo_of <- function(g) {

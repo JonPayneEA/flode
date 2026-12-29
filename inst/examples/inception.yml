@@ -26,10 +26,13 @@ period:
 #                         counted; with target_area and lead_hours if it has them
 #   rating_station_id     its id in ratings_file
 #   rating_limbs          or its rating limb by limb: Q = C (h - a)^n
+#   wiski_limbs           the rating in WISKI, limb by limb, to set beside the one in use
+#   gaugings_file         its spot gaugings: WISKI's export, or a CSV with the columns Station
+#                         number, Date, Time, Stage and Flow
 river:
   river_gauges: []
   # river_gauges:
-  #   - id: "521245_FW"
+  #   - id: "000001_FW"
   #     type: Flat V weir
   #     descriptors_file: bridge.cd3
   #     thresholds:
@@ -38,7 +41,10 @@ river:
   #     rating_limbs:
   #       - {from: 0.1, to: 0.8, C: 8, a: 0.1, n: 1.6}
   #       - {from: 0.8, to: 2.0, C: 8.4, a: 0.1, n: 1.8}
-  #   - {id: "031555"}
+  #     wiski_limbs:
+  #       - {from: 0.1, to: 2.0, C: 8.2, a: 0.1, n: 1.7}
+  #     gaugings_file: gaugings.csv
+  #   - {id: "000002"}
 
 # The rain gauges, by WISKI ID. Each may also have:
 #   name, type what to call it, and what it is, such as a tipping bucket
@@ -49,8 +55,8 @@ river:
 rain:
   rain_gauges: []
   # rain_gauges:
-  #   - {id: "403910", name: Hill Farm, saar: 1010, elevation: 145}
-  #   - {id: "342386"}
+  #   - {id: "000003", name: Hill Farm, saar: 1010, elevation: 145}
+  #   - {id: "000004"}
 
 # ---- 2. What you have --------------------------------------------------------------------
 
@@ -58,6 +64,7 @@ catchment:
   boundary_file: null       # a shapefile, a GeoPackage, or a CSV of x and y: Thiessen weights
   catchment_saar: null      # the catchment's SAAR, mm: with every gauge's saar, adjusts for it
   hypsometric_file: null    # a CSV of elevation and area_fraction, the share at or above it
+  radar_file: null          # HYRAD's CSV of the catchment's average rain, to set against the gauges
 
 rating:
   ratings_file: null        # the operational ratings export, for every gauge
@@ -68,12 +75,29 @@ performance:
   performance_events: 10    # how many of the largest to list, for flow and for level
   event_hours: 72           # hours either side of each peak to download; 0 for none
 
+# The models in use. Each needs its name in IMFS, and may have:
+#   type, river, report     such as PDM; its river; the report on its calibration
+#   description             what it covers, when it was calibrated and to what
+#   gauge                   the id of the river gauge it forecasts
+#   flow_file, level_file   a CSV of the flow, m3/s, or level, m, it simulated: a time and a value
+#                           column. It is scored against the gauge
+#   score_from              score from this date on, such as "2015-10-01", to pass over a warm-up
+in_use:
+  models: []
+  # models:
+  #   - name: BRIDGE_PDM
+  #     type: PDM
+  #     gauge: "000001_FW"
+  #     flow_file: bridge_pdm.csv
+
 # ---- 3. Rarely changed -------------------------------------------------------------------
 
 options:
   data_folder: data
   output_folder: inception
   min_coverage: 0.9         # the least share of a year's readings for its rain to count
+  match_hours: 12           # hours either side of a peak to look for the model's
+  volume_hours: 36          # hours either side of a peak to compare the volume over
   pdm_files: true           # write each flow and level and the catchment rain for PDM for PCs
   word_draft: false         # true writes the report in Word too; an earlier one is never touched
   word_template: null       # a Word document whose styles, header and footer the draft takes
