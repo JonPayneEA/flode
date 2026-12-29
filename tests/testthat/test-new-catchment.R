@@ -98,8 +98,7 @@ test_that("the practice rating data follow the rating in force, and the gaugings
   expect_true(all(abs(log(low$Flow / (8 * (low$Stage - 0.1)^1.6))) < 0.16))
 })
 
-# Guards: the practice catchment runs, and its two faults are found. Regression: the hand-off
-# said "a excess" for a balance with too much flow.
+# Guards: the practice catchment runs, and its two faults are found.
 test_that("the practice catchment's faults are found", {
   folder <- tempfile("rain-practice-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
@@ -117,6 +116,19 @@ test_that("the practice catchment's faults are found", {
   expect_identical(r$rain[which.max(r$missed_events_pct)], "church_green")
   # The averages are recommended, never a single gauge.
   expect_true(all(x$recommended$series %in% x$built))
+  # The flow was made by a PDM from the true rain, so over whole water years the balance closes.
+  expect_identical(x$diagnosis$gap$kind, "closes")
+  expect_false(any(grepl("does not close", x$handoff$warnings)))
+})
+
+# Regression: the hand-off said "a excess" for a balance with too much flow. Counted by calendar
+# years, the one whole year shows a few mm too much flow, so it warns.
+test_that("a balance that does not close is written with the right article", {
+  folder <- tempfile("rain-practice-")
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  f <- file.path(suppressMessages(new_catchment(folder, practice = TRUE)), "rain.yml")
+  set_catchment(folder, year_start_month = 1)
+  utils::capture.output(x <- suppressWarnings(reach.forcing::compare_rain(f, report = FALSE)))
   w <- grep("water balance does not close", x$handoff$warnings, value = TRUE)
   expect_false(any(grepl("a excess", w, fixed = TRUE)))
   expect_true(any(grepl("an excess|a deficit", w)))
