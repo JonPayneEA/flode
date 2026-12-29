@@ -14,17 +14,17 @@ A \code{flode_inception} list, invisibly: \code{coverage}, \code{gaps}, \code{cr
 \code{annual_rain}, \code{weights} (a \link[reach.basin:FlodeGaugeWeights]{reach.basin::FlodeGaugeWeights}, or \code{NULL}), \code{catchment_rain} (a
 data frame of \code{time} and \code{rain_mm}), \code{limb_joins}, \code{comparison} (a list by gauge of
 \code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{events}, \code{left_out} (what is left out, each
-with why), \code{flags}, and \code{report} and \code{draft} (the paths of the web page and the Word draft).
-Anything not worked out is \code{NULL}.
+with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
+web page, your words and the Word draft). Anything not worked out is \code{NULL}.
 }
 \description{
 The first look at a sub-basin before its PDMs are built. It reads \code{inception.yml} from the
 catchment's folder, which \code{\link[=new_catchment]{new_catchment()}} puts there, downloads what it needs from the EA
-Hydrology API, and writes the evidence as a web page and a draft of the inception report in Word.
+Hydrology API, and writes the inception report as a web page.
 }
 \details{
 It covers rainfall-runoff models: any number of river gauges, and the rain on the catchment.
-River network models have a place in the draft, but nothing here runs or tests them.
+River network models have a place in the report, but nothing here runs or tests them.
 
 Nothing in the settings is required beyond the years and one gauge. What has nothing to work on
 is left out, and the report says which and why.
@@ -35,12 +35,19 @@ often each threshold was crossed, its largest events, and its rating: whether th
 give the flow in the archive. \strong{For each rain gauge} it gives the same but for thresholds,
 events and a rating, and then compares the gauges and weights them.
 
-\strong{The Word draft}, \code{inception_draft.docx}, has the sections of an inception report, from the
-executive summary to the proposed approach. What the data can answer is filled in. The rest is a
-prompt on a yellow ground or a table to fill in. Running it again never touches a draft: the new
-one is \code{inception_draft_2.docx}, and so on. It needs pandoc, which RStudio has; without it the
-rest is written and a message says so. \code{word_template} names a Word document to take the styles
-from.
+\strong{The report} has the sections of an inception report, from the executive summary to the proposed
+approach. What the data can answer is filled in. The rest is a prompt on a yellow ground.
+
+\strong{Your words} go in \code{inception_words.md}, a text file in the catchment's folder. The first run
+makes it, with the report's headings and prompts. Write under a prompt and run this again: what
+you write takes the prompt's place. It can hold paragraphs, lists, tables and pictures. What is
+there is never changed. A new gauge's prompts are added at the end, and words whose heading or
+prompt has gone from the report are flagged.
+
+\strong{In Word.} \code{word_draft: true} also writes the report as \code{inception_draft.docx}, to edit by hand.
+It never touches an earlier draft: the next is \code{inception_draft_2.docx}. It needs pandoc, which
+RStudio has; without it the rest is written and a message says so. \code{word_template} names a Word
+document to take the styles from.
 
 \strong{Flags.} They point at things to look into; none stops a run or changes the data. The report
 flags a record with less than \code{min_coverage} of its readings; rain below zero; a rain gauge that
@@ -60,7 +67,7 @@ averaged equally. At a step where some gauges are missing the rest share the wei
 are missing the rain is missing.
 
 \strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it, made afresh
-each time; the Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,
+each time; any Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,
 in \verb{pdm/}, each gauge's flow and level and the catchment rain in the layout PDM for PCs reads,
 with the record around each performance testing event in \verb{pdm/events/}. Downloads are kept in
 \verb{cache/} once a period has ended, so running it again is quick. Delete a file there to download

@@ -27,28 +27,11 @@
 }
 
 # A table with nothing in it but its headings, for a person to fill in. `first` fills its first
-# column. It is for the Word draft only.
+# column. It goes in inception_words.md and the Word draft, after its prompt.
 .to_fill <- function(columns, caption, first = character(0), rows = max(4L, length(first))) {
   table <- as.data.frame(matrix("", rows, length(columns), dimnames = list(NULL, columns)))
   table[seq_along(first), 1L] <- first
   c(reach.utils::report_table(table, caption), list(to_fill = TRUE))
-}
-
-# The blocks without what is left for a person to write, and without the headings that leaves with
-# nothing under them.
-.without_prompts <- function(blocks) {
-  blocks <- Filter(function(b) !is.null(b) && b$kind != "prompt" && !isTRUE(b$to_fill), blocks)
-  level <- vapply(blocks, function(b) {
-    if (b$kind == "heading") b$level else NA_integer_
-  }, integer(1))
-  keep <- vapply(seq_along(blocks), function(i) {
-    if (is.na(level[i])) return(TRUE)
-    below <- seq_along(level) > i
-    later <- which(below & !is.na(level) & level <= level[i])
-    if (length(later)) below[seq_along(level) >= later[1L]] <- FALSE
-    anyNA(level[below])
-  }, logical(1))
-  blocks[keep]
 }
 
 .section_summary <- function(flags, left_out, s, period) {
@@ -61,8 +44,8 @@
            "Times are in GMT."))),
          .prompt("Keep this section to a page. Write it last."),
          .h3("Data quality and availability"),
-         .prompt("Sum up which gauges can be used and for what. What the checks flagged is below:",
-                 "say what became of each, then delete the list.")),
+         .prompt("Sum up which gauges can be used and for what, and say what became of each thing",
+                 "the checks flagged.")),
     if (length(flags)) {
       lapply(flags, function(f) reach.utils::in_summary(reach.utils::report_alert(f, FALSE)))
     } else {

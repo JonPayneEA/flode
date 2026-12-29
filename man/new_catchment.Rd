@@ -26,7 +26,7 @@ rating's review (\code{\link[reach.rate:review_rating]{reach.rate::review_rating
 and \code{\link[reach.hydro:input_uncertainty]{reach.hydro::input_uncertainty()}}, \verb{3_checks} to \verb{6_uncertainty}), and \code{postproc.yml} for
 the error correction (\code{\link[reach.hydro:postprocess_site]{reach.hydro::postprocess_site()}}, \verb{7_postprocessing}), each from its
 template, which its own package keeps. \code{inception.yml} is for \code{\link[=inception_report]{inception_report()}}, the first
-look at the gauges before any of it, and the draft of the inception report. Each module writes
+look at the gauges before any of it, and the inception report. Each module writes
 its own numbered folder beside them when it runs, and \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}} writes
 \code{index.md}, which says what has been run and what is out of date. Existing files are never
 overwritten.

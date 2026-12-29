@@ -1,13 +1,14 @@
 # =============================================================================
 # Tool: inception_report
-# Description: The report that opens a model build, as a web page and a Word draft: a sub-basin's
-#              gauges, their records, the catchment rain, the ratings and the largest floods
+# Description: The report that opens a model build, as a web page: a sub-basin's gauges, their
+#              records, the catchment rain, the ratings and the largest floods, with your words
 # Flode Module: core
 # Author: Forecasting and Warning Team
 # Created: 2026-12-29
 # Tier: 1
-# Inputs: a catchment's folder (new_catchment()) with inception.yml
-# Outputs: inception/: report.html, inception_draft.docx, summary.md, tables/, pdm/ and cache/
+# Inputs: a catchment's folder (new_catchment()) with inception.yml, and inception_words.md
+# Outputs: inception_words.md, if there is none; inception/: report.html, summary.md, tables/, pdm/
+#          and cache/, and inception_draft.docx if asked for
 # Dependencies: reach.io, reach.viz, reach.forcing, reach.basin, reach.rate, reach.utils
 # =============================================================================
 
@@ -15,10 +16,10 @@
 #'
 #' The first look at a sub-basin before its PDMs are built. It reads `inception.yml` from the
 #' catchment's folder, which [new_catchment()] puts there, downloads what it needs from the EA
-#' Hydrology API, and writes the evidence as a web page and a draft of the inception report in Word.
+#' Hydrology API, and writes the inception report as a web page.
 #'
 #' It covers rainfall-runoff models: any number of river gauges, and the rain on the catchment.
-#' River network models have a place in the draft, but nothing here runs or tests them.
+#' River network models have a place in the report, but nothing here runs or tests them.
 #'
 #' Nothing in the settings is required beyond the years and one gauge. What has nothing to work on
 #' is left out, and the report says which and why.
@@ -29,12 +30,19 @@
 #' give the flow in the archive. **For each rain gauge** it gives the same but for thresholds,
 #' events and a rating, and then compares the gauges and weights them.
 #'
-#' **The Word draft**, `inception_draft.docx`, has the sections of an inception report, from the
-#' executive summary to the proposed approach. What the data can answer is filled in. The rest is a
-#' prompt on a yellow ground or a table to fill in. Running it again never touches a draft: the new
-#' one is `inception_draft_2.docx`, and so on. It needs pandoc, which RStudio has; without it the
-#' rest is written and a message says so. `word_template` names a Word document to take the styles
-#' from.
+#' **The report** has the sections of an inception report, from the executive summary to the proposed
+#' approach. What the data can answer is filled in. The rest is a prompt on a yellow ground.
+#'
+#' **Your words** go in `inception_words.md`, a text file in the catchment's folder. The first run
+#' makes it, with the report's headings and prompts. Write under a prompt and run this again: what
+#' you write takes the prompt's place. It can hold paragraphs, lists, tables and pictures. What is
+#' there is never changed. A new gauge's prompts are added at the end, and words whose heading or
+#' prompt has gone from the report are flagged.
+#'
+#' **In Word.** `word_draft: true` also writes the report as `inception_draft.docx`, to edit by hand.
+#' It never touches an earlier draft: the next is `inception_draft_2.docx`. It needs pandoc, which
+#' RStudio has; without it the rest is written and a message says so. `word_template` names a Word
+#' document to take the styles from.
 #'
 #' **Flags.** They point at things to look into; none stops a run or changes the data. The report
 #' flags a record with less than `min_coverage` of its readings; rain below zero; a rain gauge that
@@ -54,7 +62,7 @@
 #' are missing the rain is missing.
 #'
 #' **What is left.** `inception/` holds `report.html`, one file with every chart in it, made afresh
-#' each time; the Word drafts; `report.md` and `summary.md`; each table as a CSV in `tables/`; and,
+#' each time; any Word drafts; `report.md` and `summary.md`; each table as a CSV in `tables/`; and,
 #' in `pdm/`, each gauge's flow and level and the catchment rain in the layout PDM for PCs reads,
 #' with the record around each performance testing event in `pdm/events/`. Downloads are kept in
 #' `cache/` once a period has ended, so running it again is quick. Delete a file there to download
@@ -68,8 +76,8 @@
 #'   `annual_rain`, `weights` (a [reach.basin::FlodeGaugeWeights], or `NULL`), `catchment_rain` (a
 #'   data frame of `time` and `rain_mm`), `limb_joins`, `comparison` (a list by gauge of
 #'   [reach.rate::compare_rated_flow()]'s results), `events`, `left_out` (what is left out, each
-#'   with why), `flags`, and `report` and `draft` (the paths of the web page and the Word draft).
-#'   Anything not worked out is `NULL`.
+#'   with why), `flags`, and `report`, `words` and `draft` (the paths of the
+#'   web page, your words and the Word draft). Anything not worked out is `NULL`.
 #' @seealso [new_catchment()]; [run_catchment()] for the modelling that follows.
 #' @export
 #' @examples
@@ -121,24 +129,36 @@ inception_report <- function(folder) {
   flags <- as.character(unlist(lapply(found, `[[`, "flags"), use.names = FALSE))
   left_out <- unlist(lapply(found, `[[`, "left_out"))
   title <- paste("Inception report:", gsub("_", " ", name))
-  sections <- list(
-    list(reach.utils::report_heading(title, 1L)),
-    .section_summary(flags, left_out, s, period),
-    .section_introduction(),
-    .section_catchment(rivers, gauges, boundary),
-    .section_network(rivers, gauges, coverage),
-    if (length(rivers)) list(.h3("River gauges")),
-    .blocks_of(profiles),
-    if (!is.null(gauges)) list(.h3("Rain gauges")),
-    .blocks_of(rain_profiles),
-    parts$rain$blocks, parts$weights$blocks,
-    .section_models(),
-    .section_ratings(ratings),
-    .section_approach(rivers),
-    exported$blocks)
-  blocks <- Filter(Negate(is.null), unlist(sections, recursive = FALSE))
-  report <- reach.utils::write_report(.without_prompts(blocks), s$output_folder, title,
-                                      summary = "summary.md")
+  # What has been written can itself be flagged, so the report is put together again if it is.
+  assemble <- function(flags) {
+    sections <- list(
+      list(reach.utils::report_heading(title, 1L)),
+      .section_summary(flags, left_out, s, period),
+      .section_introduction(),
+      .section_catchment(rivers, gauges, boundary),
+      .section_network(rivers, gauges, coverage),
+      if (length(rivers)) list(.h3("River gauges")),
+      .blocks_of(profiles),
+      if (!is.null(gauges)) list(.h3("Rain gauges")),
+      .blocks_of(rain_profiles),
+      parts$rain$blocks, parts$weights$blocks,
+      .section_models(),
+      .section_ratings(ratings),
+      .section_approach(rivers),
+      exported$blocks)
+    Filter(Negate(is.null), unlist(sections, recursive = FALSE))
+  }
+  blocks <- assemble(flags)
+  words_file <- file.path(folder, "inception_words.md")
+  words <- .inception_words(blocks, words_file)
+  if (length(words$problems)) {
+    flags <- c(flags, words$problems)
+    blocks <- assemble(flags)
+  }
+  blocks <- .with_words(blocks, words$words, folder)
+  # A table to fill in is no use on a page: its prompt says enough.
+  page <- Filter(function(b) !isTRUE(b$to_fill), blocks)
+  report <- reach.utils::write_report(page, s$output_folder, title, summary = "summary.md")
   .inception_tables(tables, file.path(s$output_folder, "tables"))
   draft <- .inception_draft(blocks, title, s)
 
@@ -148,7 +168,7 @@ inception_report <- function(folder) {
          weights = parts$weights$weights, catchment_rain = exported$catchment_rain,
          limb_joins = tables$limb_joins, comparison = .comparisons(rivers, ratings),
          events = tables$largest_events, left_out = left_out, flags = flags, report = report,
-         draft = draft),
+         words = words_file, draft = draft),
     class = "flode_inception", name = name)
   message("Written: ", paste(c(report, draft), collapse = "\n         "))
   invisible(out)
@@ -230,7 +250,7 @@ print.flode_inception <- function(x, ...) {
   if (length(x$left_out)) {
     cat("Left out:\n", paste0("  - ", names(x$left_out), ": ", x$left_out, "\n"), sep = "")
   }
-  cat("Report: ", x$report, "\n", sep = "")
+  cat("Report: ", x$report, "\nYour words: ", x$words, "\n", sep = "")
   if (!is.null(x$draft)) cat("Word draft: ", x$draft, "\n", sep = "")
   invisible(x)
 }

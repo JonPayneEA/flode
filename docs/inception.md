@@ -1,28 +1,56 @@
 # The inception report in flode
 
-`inception_report()` gathers the evidence for a sub-basin and starts the report:
+`inception_report()` gathers the evidence for a sub-basin and writes the inception report as a web page:
 
 ```r
 library(flode)
 new_catchment("My_River")       # puts inception.yml in the folder: fill in section 1
-inception_report("My_River")    # writes My_River/inception/
+inception_report("My_River")    # writes My_River/inception/report.html
 ```
 
-- `report.html` is the evidence, made afresh each time.
-- `inception_draft.docx` is the report to edit. What the data can answer is filled in. The rest is a
-  prompt on a yellow ground, or a table to fill in. Running it again never touches a draft: the new
-  one is `inception_draft_2.docx`.
+It is one file, with every chart in it, so it can be emailed. What the data can answer is filled in.
+The rest is a prompt on a yellow ground.
 
 It is for PDM (rainfall-runoff) catchments: any number of river gauges, and the rain on the catchment.
-River network models have a place in the draft but nothing runs or tests them. What has no data is left
+River network models have a place in the report but nothing runs or tests them. What has no data is left
 out, and the report says what and why. Try it on made-up data with
 `new_catchment("Practice", practice = TRUE)`.
 
-The draft needs pandoc, which RStudio has; elsewhere `has_pandoc()` says whether R can find one. Word asks to update the fields when it opens
-the draft: answer Yes, and it fills in the contents list. To use a corporate template, name it in
-`word_template`.
+## Adding your own words
 
-## What the draft fills in
+The first run makes `My_River/inception_words.md`, a text file with the report's headings and prompts:
+
+```
+## Introduction
+
+### Background
+
+> Say why this catchment was chosen: what has flooded, what the forecasts get wrong, and who asked for the work.
+
+Write here.
+```
+
+Write under a line that starts with `>` and run `inception_report()` again. What you write takes the
+prompt's place in the report.
+
+- A blank line ends a paragraph. Lines that start with `-` make a list.
+- Some prompts have a table to fill in between its bars. Add rows as you need them.
+- `![Its caption](picture.png)` on a line of its own adds a PNG or JPEG from the catchment's folder.
+- Other Markdown, such as `**bold**`, shows as typed.
+
+`inception_report()` never changes what is in the file. It adds a new gauge's prompts at the end. If a
+heading or prompt goes from the report, say because a gauge was renamed, the words under it are left
+out and flagged: move them to where they now belong.
+
+## In Word
+
+`word_draft: true` in `inception.yml` also writes `inception_draft.docx`, with your words in it. Running
+it again never touches a draft: the new one is `inception_draft_2.docx`. It needs pandoc, which RStudio
+has; elsewhere `reach.utils::has_pandoc()` says whether R can find one. Word asks to update the fields
+when it opens the draft: answer Yes, and it fills in the contents list. To use a corporate template,
+name it in `word_template`.
+
+## What is filled in
 
 | Section | Filled in | Left to write |
 |---|---|---|
