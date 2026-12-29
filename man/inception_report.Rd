@@ -12,7 +12,9 @@ inception_report(folder)
 \value{
 A \code{flode_inception} list, invisibly: \code{coverage}, \code{gaps}, \code{crossings}, \code{descriptors},
 \code{annual_rain}, \code{weights} (a \link[reach.basin:FlodeGaugeWeights]{reach.basin::FlodeGaugeWeights}, or \code{NULL}), \code{catchment_rain} (a
-data frame of \code{time} and \code{rain_mm}), \code{limb_joins}, \code{comparison} (a list by gauge of
+data frame of \code{time} and \code{rain_mm}), \code{river_weights} and \code{river_rain} (the same for each river
+gauge with a boundary of its own: a table, and a list by gauge), \code{limb_joins},
+\code{comparison} (a list by gauge of
 \code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{rating_differences}, \code{gauged}, \code{radar},
 \code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
@@ -74,6 +76,12 @@ highest peaks of its own record instead, each at least 5 days from a higher one.
 for average annual rain (SAAR) if every gauge and the catchment have one. Without, they are
 averaged equally. At a step where some gauges are missing the rest share the weight; where all
 are missing the rain is missing.
+
+\strong{Each river gauge's rain.} A river gauge with a \code{boundary_file} of its own has its own weights
+and its own rain, which is what its PDM needs. Its SAAR is \code{catchment_saar}, or else the one in
+its FEH descriptors. A gauge without a boundary has only the whole catchment's rain, and the
+report says so. With one river gauge, its boundary serves for the whole catchment if no other
+is given. A boundary more than 10\% from the descriptors' AREA is flagged.
 
 \strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it, made afresh
 each time; any Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,

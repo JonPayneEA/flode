@@ -245,6 +245,67 @@ test_that("a WISKI rating alone is reviewed", {
   expect_null(x$rating_differences)
 })
 
+test_that("each river gauge has the weights and rain of its own catchment", {
+  # The rain gauges' polygons meet at x = 4 km. Upper's catchment runs from 0 to 5 km, so it is
+  # 0.8 A and 0.2 B, and Lower's from 4 to 10 km, all B. Mid has none.
+  folder <- make_catchment()
+  square <- function(from, to, name) {
+    data.table::fwrite(data.frame(x = c(from, to, to, from, from) * 1000,
+                                  y = c(0, 0, 10, 10, 0) * 1000), file.path(folder, "data", name))
+  }
+  square(0, 5, "upper.csv")
+  square(4, 10, "lower.csv")
+  # The descriptors have the SAAR, and an AREA 20% under the boundary's 50 km2.
+  writeLines(c("AREA,40", "SAAR,1000"), file.path(folder, "data", "upper_feh.csv"))
+  s <- yaml::read_yaml(file.path(folder, "inception.yml"))
+  gauge <- function(id, name, ...) {
+    list(id = id, name = name, flow_file = "flow.csv", level_file = "level.csv", ...)
+  }
+  s$river_gauges <- list(
+    gauge("U", "Upper", boundary_file = "upper.csv", descriptors_file = "upper_feh.csv"),
+    gauge("L", "Lower", boundary_file = "lower.csv"), gauge("M", "Mid"))
+  yaml::write_yaml(s, file.path(folder, "inception.yml"))
+  x <- run(folder)
+
+  w <- x$river_weights
+  expect_identical(w$station, rep(c("Upper", "Lower"), each = 2))
+  expect_equal(w$weight, c(0.8, 0.2, 0, 1), tolerance = 1e-6)
+  # Upper: 1000/800 and 1000/1250. Lower has no SAAR.
+  expect_equal(w$factor, c(1.25, 0.8, 1, 1))
+  expect_named(x$river_rain, c("Upper", "Lower"))
+  # 0.8 x 0.1 x 1.25 + 0.2 x 0.2 x 0.8, and all of B.
+  expect_equal(range(x$river_rain$Upper$rain_mm), c(0.132, 0.132), tolerance = 1e-6)
+  expect_equal(range(x$river_rain$Lower$rain_mm), c(0.2, 0.2), tolerance = 1e-6)
+  # The whole catchment's is as it was.
+  expect_equal(x$catchment_rain$rain_mm[1], 0.16, tolerance = 1e-6)
+
+  pdm <- function(name) file.path(folder, "inception", "pdm", name)
+  expect_equal(data.table::fread(pdm("rainfall_U.csv"))$rainfall[1], 0.132, tolerance = 1e-6)
+  expect_true(file.exists(pdm("rainfall_L.csv")))
+  expect_false(file.exists(pdm("rainfall_M.csv")))
+  expect_match(x$left_out[["Mid own rain"]], "only the whole catchment's rain")
+  expect_match(x$left_out[["Lower SAAR adjustment"]], "catchment_saar")
+  expect_identical(x$flags, paste("Upper: its boundary encloses 50.0 km2, but its descriptors give",
+                                  "an AREA of 40.0 km2."))
+  html <- paste(readLines(x$report, warn = FALSE), collapse = "")
+  expect_match(html, "Thiessen weights over each river gauge")
+})
+
+test_that("one river gauge's boundary serves for the whole catchment", {
+  folder <- make_catchment(list(boundary_file = NULL),
+                           gauge = list(boundary_file = "boundary.csv", catchment_saar = 1000))
+  x <- run(folder)
+  expect_equal(as.numeric(x$weights), c(0.4, 0.6), tolerance = 1e-6)
+  expect_equal(x$catchment_rain$rain_mm[1], 0.146, tolerance = 1e-6)
+  expect_null(x$river_rain)
+  expect_false(file.exists(file.path(folder, "inception", "pdm", "rainfall_0123.csv")))
+  # One that cannot be read is left out, with why.
+  writeLines("a,b", file.path(folder, "data", "boundary.csv"))
+  x <- run(folder)
+  expect_true("Bridge own rain" %in% names(x$left_out))
+  expect_equal(x$catchment_rain$rain_mm[1], 0.15)
+})
+
 test_that("a model is scored against its gauge, and one without a file is described", {
   # One peak of 11 at step 5000 over a flow of 1. The model holds 2 and peaks at 9, 3 hours later.
   flow <- rep(1, 8760)

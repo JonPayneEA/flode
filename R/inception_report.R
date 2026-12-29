@@ -69,6 +69,12 @@
 #' averaged equally. At a step where some gauges are missing the rest share the weight; where all
 #' are missing the rain is missing.
 #'
+#' **Each river gauge's rain.** A river gauge with a `boundary_file` of its own has its own weights
+#' and its own rain, which is what its PDM needs. Its SAAR is `catchment_saar`, or else the one in
+#' its FEH descriptors. A gauge without a boundary has only the whole catchment's rain, and the
+#' report says so. With one river gauge, its boundary serves for the whole catchment if no other
+#' is given. A boundary more than 10% from the descriptors' AREA is flagged.
+#'
 #' **What is left.** `inception/` holds `report.html`, one file with every chart in it, made afresh
 #' each time; any Word drafts; `report.md` and `summary.md`; each table as a CSV in `tables/`; and,
 #' in `pdm/`, each gauge's flow and level and the catchment rain in the layout PDM for PCs reads,
@@ -82,7 +88,9 @@
 #' @param folder A catchment's folder holding `inception.yml`.
 #' @return A `flode_inception` list, invisibly: `coverage`, `gaps`, `crossings`, `descriptors`,
 #'   `annual_rain`, `weights` (a [reach.basin::FlodeGaugeWeights], or `NULL`), `catchment_rain` (a
-#'   data frame of `time` and `rain_mm`), `limb_joins`, `comparison` (a list by gauge of
+#'   data frame of `time` and `rain_mm`), `river_weights` and `river_rain` (the same for each river
+#'   gauge with a boundary of its own: a table, and a list by gauge), `limb_joins`,
+#'   `comparison` (a list by gauge of
 #'   [reach.rate::compare_rated_flow()]'s results), `rating_differences`, `gauged`, `radar`,
 #'   `model_scores`, `model_peaks`, `events`, `left_out` (what is left out, each
 #'   with why), `flags`, and `report`, `words` and `draft` (the paths of the
@@ -115,12 +123,21 @@ inception_report <- function(folder) {
   gauges <- s$rain_gauges
   rain <- if (!is.null(gauges)) .inception_rain(gauges, period, cache, s$spans)
   boundary <- if (!is.null(s$boundary_file)) reach.forcing::read_boundary(s$boundary_file)
+  rivers <- lapply(rivers, .with_boundary)
+  # One river gauge's catchment is the whole catchment, unless another is given.
+  whole <- is.null(boundary) && length(rivers) == 1L && !is.null(rivers[[1L]]$boundary)
+  if (whole) {
+    boundary <- rivers[[1L]]$boundary
+    if (is.null(s$catchment_saar)) s$catchment_saar <- rivers[[1L]]$catchment_saar
+  }
 
   message("Writing the report")
   events <- .inception_events(s)
   profiles <- lapply(rivers, .river_profile, events = events, s = s, period = period)
   parts <- list(rain = .part_rain(rain, s), weights = .part_weights(rain, boundary, s))
   catchment <- .catchment_rain(rain, parts$weights$weights)
+  own <- .part_river_rain(rivers, if (!whole) rain, s)
+  parts$own <- own
   parts$radar <- .part_radar(rain, catchment, s, period)
   daily <- .inception_daily(rain)
   rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, daily, s)
@@ -133,12 +150,13 @@ inception_report <- function(folder) {
     coverage = coverage, gaps = rbind(.bind(profiles, "gaps"), .bind(rain_profiles, "gaps")),
     threshold_crossings = .bind(profiles, "crossings"),
     descriptors = .bind(profiles, "descriptors"), annual_rain = parts$rain$annual,
-    gauge_weights = parts$weights$table, limb_joins = .bind(ratings, "joins"),
+    gauge_weights = parts$weights$table,
+    river_gauge_weights = own$table, limb_joins = .bind(ratings, "joins"),
     rating_differences = .bind(ratings, "differences"), gauged = .bind(ratings, "gauged"),
     radar = parts$radar$table, model_scores = .bind(models, "scores"),
     model_peaks = .bind(models, "peaks"),
     largest_events = .bind(profiles, "events"))
-  exported <- .inception_exports(rivers, catchment, events, s)
+  exported <- .inception_exports(rivers, catchment, own$rain, events, s)
 
   found <- c(profiles, list(.rain_gaps(rain, s)), unname(parts), ratings, models)
   flags <- as.character(unlist(lapply(found, `[[`, "flags"), use.names = FALSE))
@@ -150,13 +168,13 @@ inception_report <- function(folder) {
       list(reach.utils::report_heading(title, 1L)),
       .section_summary(flags, left_out, s, period),
       .section_introduction(),
-      .section_catchment(rivers, gauges, boundary),
+      .section_catchment(rivers, gauges, boundary, whole),
       .section_network(rivers, gauges, coverage),
       if (length(rivers)) list(.h3("River gauges")),
       .blocks_of(profiles),
       if (!is.null(gauges)) list(.h3("Rain gauges")),
       .blocks_of(rain_profiles),
-      parts$rain$blocks, parts$weights$blocks, parts$radar$blocks,
+      parts$rain$blocks, parts$weights$blocks, own$blocks, parts$radar$blocks,
       .section_models(models, s$models),
       .section_ratings(ratings),
       .section_approach(rivers),
@@ -181,6 +199,7 @@ inception_report <- function(folder) {
     list(coverage = coverage, gaps = tables$gaps, crossings = tables$threshold_crossings,
          descriptors = tables$descriptors, annual_rain = tables$annual_rain,
          weights = parts$weights$weights, catchment_rain = catchment,
+         river_weights = own$table, river_rain = own$rain,
          limb_joins = tables$limb_joins, comparison = .comparisons(rivers, ratings),
          rating_differences = tables$rating_differences, gauged = tables$gauged,
          radar = tables$radar, model_scores = tables$model_scores,
@@ -403,66 +422,6 @@ print.flode_inception <- function(x, ...) {
   })
 }
 
-.part_weights <- function(rain, boundary, s) {
-  if (is.null(rain$rain)) return(list())
-  blocks <- list(.h3("Gauge weights"))
-  left <- character(0)
-  flags <- character(0)
-  g <- rain$gauges
-  easting <- g$x
-  northing <- g$y
-  weights <- NULL
-  table <- NULL
-  if (is.null(boundary)) {
-    left <- c("Thiessen weights" = "no boundary_file, so the gauges are averaged equally")
-  } else if (any(!is.finite(easting) | !is.finite(northing))) {
-    left <- c("Thiessen weights" = paste("no position for", paste(
-      g$name[!is.finite(easting) | !is.finite(northing)], collapse = ", ")))
-  } else {
-    weights <- suppressMessages(reach.basin::thiessen_weights(
-      data.frame(notation = g$name, easting = easting, northing = northing), boundary))
-    none <- names(weights)[as.numeric(weights) == 0]
-    if (length(none)) {
-      flags <- sprintf("%s has no weight: another gauge is nearer to all of the catchment.", none)
-    }
-    if (!is.null(s$catchment_saar) && !anyNA(g$saar)) {
-      weights <- reach.basin::saar_adjusted_weights(
-        weights, data.frame(notation = g$name, saar = g$saar), s$catchment_saar)
-    } else {
-      left <- c("SAAR adjustment" = "it needs catchment_saar and a saar for every gauge")
-    }
-    table <- data.frame(gauge = names(weights), weight = as.numeric(weights))
-    if (length(weights@factors)) table$factor <- as.numeric(weights@factors)
-    area <- attr(boundary, "area_km2")
-    blocks <- c(blocks, list(
-      .show(table, sprintf("Thiessen weights over the catchment, %.1f km2", area)),
-      if (length(weights@factors)) {
-        reach.utils::report_note("factor multiplies a gauge's rain, for a gauge drier or wetter",
-                                 "over the long term than the catchment.")
-      }))
-  }
-  if (is.null(s$hypsometric_file) || anyNA(g$elevation)) {
-    left <- c(left, "Hypsometric curve" = if (is.null(s$hypsometric_file)) {
-      "no hypsometric_file"
-    } else {
-      "it needs an elevation for every gauge"
-    })
-  } else {
-    curve <- as.data.frame(data.table::fread(s$hypsometric_file))
-    at_height <- data.frame(notation = g$name, elevation = g$elevation)
-    by_height <- reach.basin::elevation_weights(at_height, curve)
-    by_height <- data.frame(gauge = names(by_height), weight_by_elevation = as.numeric(by_height))
-    table <- if (is.null(table)) by_height else merge(table, by_height, by = "gauge", sort = FALSE)
-    blocks <- c(blocks, list(
-      .inception_chart("hypsometric_curve", function() {
-        reach.basin::plot_hypsometric_curve(curve, at_height)
-      }, "How the gauges sample the catchment's heights"),
-      .show(by_height, "Weights by elevation band, for comparison")))
-  }
-  if (length(blocks) == 1L) blocks <- list()
-  list(weights = weights, table = table, flags = flags, left_out = left, blocks = blocks)
-}
-
 # The performance testing table's events for the river gauges, or NULL.
 .inception_events <- function(s) {
   if (is.null(s$performance_file) || !length(s$river_gauges)) return(NULL)
@@ -475,17 +434,8 @@ print.flode_inception <- function(x, ...) {
   if (nrow(events)) as.data.frame(events)
 }
 
-.catchment_rain <- function(rain, weights) {
-  if (is.null(rain$rain)) return(NULL)
-  data.frame(time = rain$time, rain_mm = if (is.null(weights)) {
-    reach.forcing::areal_rainfall(rain$rain)
-  } else {
-    reach.forcing::areal_rainfall(rain$rain, weights)
-  })
-}
-
 # The files for PDM for PCs.
-.inception_exports <- function(rivers, catchment, events, s) {
+.inception_exports <- function(rivers, catchment, river_rain, events, s) {
   if (!s$pdm_files) return(NULL)
   folder <- file.path(s$output_folder, "pdm")
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
@@ -507,7 +457,11 @@ print.flode_inception <- function(x, ...) {
                   paste(g$name, p))
       })
     }), recursive = FALSE),
-    list(write_one(catchment, "rainfall", "rainfall", "Catchment rain"))))
+    list(write_one(catchment, "rainfall", "rainfall", "Catchment rain")),
+    lapply(rivers, function(g) {
+      write_one(river_rain[[g$name]], "rainfall", paste0("rainfall_", .file_id(g$id)),
+                paste("Rain on the catchment of", g$name))
+    })))
   if (is.null(written)) return(NULL)
   left <- .inception_event_files(events, s, folder)
   list(blocks = list(

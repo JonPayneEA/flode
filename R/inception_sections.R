@@ -84,9 +84,9 @@
                "later stages will do."))
 }
 
-.section_catchment <- function(rivers, rain_gauges, boundary) {
+.section_catchment <- function(rivers, rain_gauges, boundary, whole = FALSE) {
   named <- unique(stats::na.omit(vapply(rivers, `[[`, "", "river")))
-  map <- .gauge_map(rivers, rain_gauges, boundary)
+  map <- .gauge_map(rivers, rain_gauges, boundary, whole)
   c(list(.h2("Catchment overview"),
          .h3("Description"),
          if (!is.null(boundary)) {
@@ -135,8 +135,10 @@
        .prompt("Name each target area, and add any that no threshold here serves."))
 }
 
-# The boundary and the gauges, or NULL with neither a boundary nor two gauges to place.
-.gauge_map <- function(rivers, rain_gauges, boundary) {
+# The boundaries and the gauges, or NULL with neither a boundary nor two gauges to place. `whole`
+# says that the boundary is the one river gauge's own, so it is not drawn twice.
+.gauge_map <- function(rivers, rain_gauges, boundary, whole = FALSE) {
+  own <- if (!whole) Filter(Negate(is.null), lapply(rivers, `[[`, "boundary"))
   xy <- rbind(
     if (length(rivers)) {
       data.frame(kind = "River gauge", name = vapply(rivers, `[[`, "", "name"),
@@ -146,27 +148,31 @@
       data.frame(kind = "Rain gauge", rain_gauges[c("name", "x", "y")])
     })
   xy <- xy[is.finite(xy$x) & is.finite(xy$y), ]
-  if (nrow(xy) < 2L && is.null(boundary)) return(NULL)
+  if (nrow(xy) < 2L && is.null(boundary) && !length(own)) return(NULL)
   river <- xy$kind == "River gauge"
   colours <- reach.viz::flood_colours()
   reach.utils::report_figure("gauge_map", function() {
     reach.viz::flood_par()
-    x <- c(boundary$x, xy$x) / 1000
-    y <- c(boundary$y, xy$y) / 1000
+    x <- c(boundary$x, unlist(lapply(own, `[[`, "x")), xy$x) / 1000
+    y <- c(boundary$y, unlist(lapply(own, `[[`, "y")), xy$y) / 1000
     # Room at the sides for the names.
     reach.viz::flood_plot(NA, xlim = grDevices::extendrange(x, f = 0.12),
                           ylim = grDevices::extendrange(y, f = 0.06), asp = 1, grid = "none",
                           xlab = "Easting (km)", ylab = "Northing (km)")
+    for (b in own) {
+      graphics::polygon(b$x / 1000, b$y / 1000, border = colours[["alternative"]], lwd = 1.5,
+                        lty = 2)
+    }
     if (!is.null(boundary)) {
       graphics::polygon(boundary$x / 1000, boundary$y / 1000, border = colours[["ink"]], lwd = 2)
     }
     graphics::points(xy$x / 1000, xy$y / 1000, pch = ifelse(river, 17, 19), cex = 1.4,
                      col = ifelse(river, colours[["alternative"]], colours[["simulated"]]))
     graphics::text(xy$x / 1000, xy$y / 1000, xy$name, pos = 3, cex = 0.8, col = colours[["ink"]])
-    here <- c(!is.null(boundary), any(river), any(!river))
-    reach.viz::flood_key(c("Catchment", "River gauge", "Rain gauge")[here],
-                         col = colours[c("ink", "alternative", "simulated")][here],
-                         lty = c(1, NA, NA)[here], pch = c(NA, 17, 19)[here])
+    here <- c(!is.null(boundary), length(own) > 0L, any(river), any(!river))
+    reach.viz::flood_key(c("Catchment", "Catchment to a river gauge", "River gauge", "Rain gauge")[here],
+                         col = colours[c("ink", "alternative", "alternative", "simulated")][here],
+                         lty = c(1, 2, NA, NA)[here], pch = c(NA, NA, 17, 19)[here])
   }, "The catchment and its gauges, on British National Grid", width = 7, height = 6.5)
 }
 

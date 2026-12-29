@@ -104,8 +104,9 @@
   problems <- character(0)
   say <- function(...) problems <<- c(problems, paste0(...))
   words <- c("name", "river", "type", "rating_station_id")
-  numbers <- c("datum", "x", "y")
-  files <- c("flow_file", "level_file", "descriptors_file", "gaugings_file", "photo")
+  numbers <- c("datum", "x", "y", "catchment_saar")
+  files <- c("flow_file", "level_file", "descriptors_file", "gaugings_file",
+             "boundary_file", "photo")
   known <- c("id", words, numbers, files, "thresholds", "rating_limbs", "wiski_limbs")
   gauges <- lapply(as.list(x), function(g) {
     if (!is.list(g)) g <- list(id = g)
@@ -126,6 +127,9 @@
       v <- g[[key]]
       if (length(v) && !.one_number(v)) say(who, key, " must be a number")
       out[[key]] <- if (.one_number(v)) as.numeric(v) else NA_real_
+    }
+    if (!is.na(out$catchment_saar) && out$catchment_saar <= 0) {
+      say(who, "catchment_saar must be above 0")
     }
     for (key in files) {
       if (is.null(g[[key]])) next
