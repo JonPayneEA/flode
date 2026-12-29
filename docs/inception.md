@@ -1,23 +1,53 @@
 # The inception report in flode
 
-`inception_report()` writes the whole report for a catchment:
+`inception_report()` gathers the evidence for a sub-basin and starts the report:
 
 ```r
 library(flode)
 new_catchment("My_River")       # puts inception.yml in the folder: fill in section 1
-inception_report("My_River")    # writes My_River/inception/report.html
+inception_report("My_River")    # writes My_River/inception/
 ```
 
-It is for PDM (rainfall-runoff) catchments: one flow station and the rain above it. River network
-models are not covered yet. A section with no data is left out, and the report says which and why.
-Try it on made-up data with `new_catchment("Practice", practice = TRUE)`.
+- `report.html` is the evidence, made afresh each time.
+- `inception_draft.docx` is the report to edit. What the data can answer is filled in. The rest is a
+  prompt on a yellow ground, or a table to fill in. Running it again never touches a draft: the new
+  one is `inception_draft_2.docx`.
+
+It is for PDM (rainfall-runoff) catchments: any number of river gauges, and the rain on the catchment.
+River network models have a place in the draft but nothing runs or tests them. What has no data is left
+out, and the report says what and why. Try it on made-up data with
+`new_catchment("Practice", practice = TRUE)`.
+
+The draft needs pandoc, which RStudio has; elsewhere `has_pandoc()` says whether R can find one. Word asks to update the fields when it opens
+the draft: answer Yes, and it fills in the contents list. To use a corporate template, name it in
+`word_template`.
+
+## What the draft fills in
+
+| Section | Filled in | Left to write |
+|---|---|---|
+| Executive summary | What the checks flagged, and what is left out | The rest |
+| Introduction | | All of it |
+| Catchment overview | A map of the gauges and boundary, its area, the target areas named with the thresholds | The rivers, flood history, earlier studies |
+| Gauge network | A table of the gauges, and how full each record is | Gauges not used |
+| Each river gauge | Details, FEH descriptors, start and end of the record, gaps of a day or more, each water year, threshold crossings, largest events | Description, spot gaugings, what Hydrometry and Telemetry say, suitability |
+| Each rain gauge | Details, start and end of the record, gaps, each water year | Comments, suitability |
+| Rain gauges compared | Cumulative rain, average annual rain, double mass, weights | |
+| Existing forecast models | | All of it |
+| Rating review | The rating in use, whether its limbs meet, rated against archived flow | IMFS against WISKI, hydraulics, water balance |
+| Proposed approach | The gauges, in tables to fill in | The rest |
+
+A threshold's crossings are counted over the years the report covers. Times at or above it that are a
+day or more apart count as separate crossings.
+
+## Which function does what
 
 Which function does the work of each section of the inception analysis script. Section numbers are
 the script's own; each function also works by itself.
 
 | Section | Function |
 |---|---|
-| 1. Site metadata | `reach.io::find_stations()`, `reach.io::get_measures()` |
+| 1. Site metadata | `reach.io::find_stations()`, `reach.io::get_measures()`, `reach.io::record_span()` |
 | 2a. Event data for PDM for PCs | `reach.io::download_hydrology()`, `reach.io::format_for_pdm()` |
 | 2b. Weighted rain | `reach.forcing::areal_rainfall()` |
 | 3. Performance testing events | `reach.io::read_performance_events()`, `reach.io::download_event_data()`, `reach.viz::plot_event_season()` |
@@ -44,4 +74,6 @@ the script's own; each function also works by itself.
 ## Not in flode yet
 
 - A reader for the HYRAD catchment-average CSV, which section 6 compares gauges with.
-- Tables as Word files. Reports are HTML.
+- Spot gaugings and the WISKI rating beside the one in use, in the rating review.
+- The scores of the models in use.
+- A boundary and weights for each river gauge. There is one boundary for the whole sub-basin.

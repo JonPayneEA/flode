@@ -19,16 +19,17 @@ new_catchment(folder, practice = FALSE, ...)
 The folder, invisibly.
 }
 \description{
-Makes the folder every module of a catchment works in: \verb{data/} for the inputs, \code{rain.yml} for
-the rain comparison (\code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}}, the \verb{1_rain} module), \code{rating.yml} for the
+Makes the folder every module of a catchment works in: \verb{data/} for the inputs, \code{rain.yml} for the
+rain comparison (\code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}}, the \verb{1_rain} module), \code{rating.yml} for the
 rating's review (\code{\link[reach.rate:review_rating]{reach.rate::review_rating()}}, \verb{2_rating}), \code{site.yml} for the calibration
 (\code{\link[reach.hydro:check_record]{reach.hydro::check_record()}}, \code{\link[reach.hydro:calibrate_site]{reach.hydro::calibrate_site()}}, \code{\link[reach.hydro:diagnose_site]{reach.hydro::diagnose_site()}}
 and \code{\link[reach.hydro:input_uncertainty]{reach.hydro::input_uncertainty()}}, \verb{3_checks} to \verb{6_uncertainty}), and \code{postproc.yml} for
 the error correction (\code{\link[reach.hydro:postprocess_site]{reach.hydro::postprocess_site()}}, \verb{7_postprocessing}), each from its
-template, which its own package keeps. \code{inception.yml} is for \code{\link[=inception_report]{inception_report()}}, the first look
-at the gauges before any of it. Each module writes its own numbered folder
-beside them when it runs, and \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}} writes \code{index.md}, which says
-what has been run and what is out of date. Existing files are never overwritten.
+template, which its own package keeps. \code{inception.yml} is for \code{\link[=inception_report]{inception_report()}}, the first
+look at the gauges before any of it, and the draft of the inception report. Each module writes
+its own numbered folder beside them when it runs, and \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}} writes
+\code{index.md}, which says what has been run and what is out of date. Existing files are never
+overwritten.
 }
 \details{
 A module's folder always has the same shape: \code{report.html} and \code{summary.md} (its findings),
@@ -39,7 +40,8 @@ With \code{practice = TRUE} the folder is ready to run at once, on the practice 
 years of hourly made-up data and four gauges, Hill Farm's clock three hours late and Church
 Green's funnel blocked from October to December 2011. Its rating data are at 15 minutes
 (\code{stage.csv}, \code{flow_15min.csv}, \code{gaugings.csv} and \code{ratings.csv}), with the gaugings above
-0.8 m up to 12\% above the rating in force. \code{site.yml} is filled in for it, with no rain of
+0.8 m up to 12\% above the rating in force. Its catchment descriptors (\code{descriptors.csv}) are made
+up too. \code{site.yml} is filled in for it, with no rain of
 its own: it takes the rain \verb{1_rain} recommends.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{library(flode)

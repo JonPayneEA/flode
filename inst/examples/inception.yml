@@ -1,7 +1,7 @@
 # Settings for the inception report: inception_report("My_River") reads this file, inception.yml in
-# the catchment's folder, and writes inception/. It is for a PDM catchment, not a river network.
-# Folders are relative to this file; file names are in data_folder. Leave out what you do not have:
-# its section is left out, and the report says so.
+# the catchment's folder, and writes inception/: the evidence as report.html, and a draft of the
+# report in Word. It is for PDM catchments, not river networks. Folders are relative to this file;
+# file names are in data_folder. Leave out what you do not have: the report says what is missing.
 
 # ---- 1. Fill these in --------------------------------------------------------------------
 
@@ -11,15 +11,36 @@ period:
   from_year: 2020
   to_year: 2023
 
-# The flow station's WISKI ID, in quotes to keep a leading zero. Its 15-minute flow and level come
-# from the EA Hydrology API. Name flow_file or level_file to read a CSV instead.
+# The river gauges, by WISKI ID, in quotes to keep a leading zero. Their 15-minute flow and level
+# come from the EA Hydrology API, and so do a name, river and position you leave out. Each may have:
+#   name, river, type     what to call it, its river, and what it is, such as a Crump weir
+#   datum                 its datum, m AOD
+#   x, y                  its easting and northing
+#   flow_file             a CSV of its flow, m3/s, to read instead: a time and a value column
+#   level_file            the same for its level, m
+#   descriptors_file      its FEH catchment descriptors: a .cd3, the FEH Web Service's CSV, or a
+#                         CSV of names and values
+#   photo                 a photograph, PNG or JPEG
+#   thresholds            each a name and a flow or a level, drawn on its charts and its crossings
+#                         counted; with target_area and lead_hours if it has them
+#   rating_station_id     its id in ratings_file
+#   rating_limbs          or its rating limb by limb: Q = C (h - a)^n
 river:
-  river_station: null       # such as "521245_FW"
-  flow_file: null           # flow, m3/s: a time and a value column
-  level_file: null          # level, m
+  river_gauges: []
+  # river_gauges:
+  #   - id: "521245_FW"
+  #     type: Flat V weir
+  #     descriptors_file: bridge.cd3
+  #     thresholds:
+  #       - {name: QMED, flow: 5.6}
+  #       - {name: Flood warning, level: 1.2, target_area: "123FWF45A", lead_hours: 2}
+  #     rating_limbs:
+  #       - {from: 0.1, to: 0.8, C: 8, a: 0.1, n: 1.6}
+  #       - {from: 0.8, to: 2.0, C: 8.4, a: 0.1, n: 1.8}
+  #   - {id: "031555"}
 
 # The rain gauges, by WISKI ID. Each may also have:
-#   name       what to call it in the report
+#   name, type what to call it, and what it is, such as a tipping bucket
 #   saar       its average annual rain, mm, from the SAAR map
 #   elevation  its height, m above datum
 #   file       a CSV of its rain, mm per step, to read instead of the API; give x and y too,
@@ -37,21 +58,10 @@ catchment:
   catchment_saar: null      # the catchment's SAAR, mm: with every gauge's saar, adjusts for it
   hypsometric_file: null    # a CSV of elevation and area_fraction, the share at or above it
 
-# The rating, from the operational ratings export, or limb by limb: Q = C (h - a)^n.
 rating:
-  ratings_file: null
-  rating_station_id: null   # the station's id in the export, if it holds others
-  rating_limbs: []
-  # rating_limbs:
-  #   - {from: 0.1, to: 0.8, C: 8, a: 0.1, n: 1.6}
-  #   - {from: 0.8, to: 2.0, C: 8.4, a: 0.1, n: 1.8}
+  ratings_file: null        # the operational ratings export, for every gauge
 
-# Lines to draw on the charts, by name.
-thresholds:
-  flow_thresholds: null     # such as {QMED: 5.6}, m3/s
-  level_thresholds: null    # such as {Alert: 0.9}, m
-
-# The performance testing events for the flow station, PT_raw_data.csv.
+# The performance testing events for the river gauges, PT_raw_data.csv.
 performance:
   performance_file: null
   performance_events: 10    # how many of the largest to list, for flow and for level
@@ -63,4 +73,6 @@ options:
   data_folder: data
   output_folder: inception
   min_coverage: 0.9         # the least share of a year's readings for its rain to count
-  pdm_files: true           # write the flow, level and catchment rain for PDM for PCs
+  pdm_files: true           # write each flow and level and the catchment rain for PDM for PCs
+  word_draft: true          # write a Word draft of the report; an earlier one is never touched
+  word_template: null       # a Word document whose styles, header and footer the draft takes
