@@ -66,6 +66,12 @@ rain:
 catchment:
   # The boundary of the whole sub-basin. Each river gauge can have its own too, above.
   boundary_file: null       # a shapefile, a GeoPackage, or a CSV of x and y: Thiessen weights
+  # Average annual rain, to put right a gauge that is drier or wetter than the area it stands for.
+  # Best from a grid: HadUK-Grid's NetCDF, or a shapefile or a GeoPackage. It is then read at every
+  # gauge and over every area, and no saar given by hand is used.
+  saar_file: null
+  saar_dataset: HadUK_1991_2020  # or HadUK_1961_1990, or FEH_1961_1990
+  # Without a grid, by hand. Take the gauges' and the catchment's from the same dataset.
   catchment_saar: null      # the catchment's SAAR, mm: with every gauge's saar, adjusts for it
   hypsometric_file: null    # a CSV of elevation and area_fraction, the share at or above it
   radar_file: null          # HYRAD's CSV of the catchment's average rain, to set against the gauges

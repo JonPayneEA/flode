@@ -72,16 +72,30 @@ day or more apart count as separate crossings.
 ## Rain for each river gauge
 
 Give a river gauge a `boundary_file`, the area its PDM covers, and it gets its own Thiessen weights and
-its own rain, in `pdm/rainfall_<id>.csv`. The rain is adjusted for SAAR if each rain gauge with a weight
-has a `saar` and the area has one: `catchment_saar`, or else the SAAR in `descriptors_file`. For a PDM
-that covers only the area between two gauges, give that area's own SAAR, as the descriptors are for all
-of the land upstream.
+its own rain, in `pdm/rainfall_<id>.csv`. It is adjusted for SAAR as below.
 
 A gauge with no boundary has only the whole sub-basin's rain, in `pdm/rainfall.csv`, and the report says
 so. With one river gauge, its boundary is used for the sub-basin if `catchment` has none.
 
 A boundary whose area is more than 10% from the descriptors' AREA is flagged: one of them may be for
 another site.
+
+## Adjusting for SAAR
+
+A gauge that is drier than the area it stands for reads low for that area. Each gauge has a factor to put
+it right, and there are two ways to work it out:
+
+- **From a grid (best).** Name HadUK-Grid's average annual rain in `saar_file`: the Met Office's NetCDF, or
+  a shapefile or a GeoPackage of its points or squares with a column `1991to2020` or `saar`. A gauge's
+  factor is the average over its Thiessen area, over the average within the 1 km square centred on the
+  gauge. `saar_dataset` says which years the grid covers. Any SAAR given by hand is not used.
+- **By hand.** Give each rain gauge a `saar` and the catchment its `catchment_saar`. A river gauge with no
+  `catchment_saar` takes the SAAR in `descriptors_file`, which is for 1961 to 1990, so the gauges' must be
+  too. For a PDM that covers only the area between two gauges, give that area's own SAAR, as the
+  descriptors are for all of the land upstream.
+
+The rain files already have the factors in them, so use a rainfac of 1 with them in PDM. The report also
+gives weights that sum to 1 and the rainfac to go with them, for weighting the gauges in PDM itself.
 
 ## The ratings
 
@@ -127,7 +141,7 @@ the script's own; each function also works by itself.
 | 4. Yearly time series | `reach.viz::plot_water_years()` |
 | 5. Cumulative rain | `reach.viz::plot_cumulative_rain()` |
 | 6. Double mass | `reach.io::double_mass_plot()` |
-| 7. Thiessen, SAAR and annual rain | `reach.basin::thiessen_weights()`, `reach.basin::saar_adjusted_weights()`, `reach.forcing::average_annual_rain()` |
+| 7. Thiessen, SAAR and annual rain | `reach.basin::thiessen_weights()`, `reach.basin::saar_at_gauges()`, `reach.basin::saar_at_areas()`, `reach.basin::saar_adjusted_weights()`, `reach.forcing::average_annual_rain()` |
 | 8. Hypsometric curve | `reach.basin::plot_hypsometric_curve()`, `reach.basin::elevation_weights()` |
 | 6b. HYRAD rain or evaporation | `reach.io::read_hyrad()` |
 | 9. Rating curves | `reach.rate::plot_rating_curves()`, `reach.rate::check_limb_continuity()` |

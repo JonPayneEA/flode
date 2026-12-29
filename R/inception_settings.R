@@ -12,7 +12,8 @@
 
 .inception_defaults <- function() {
   list(from_year = NULL, to_year = NULL, river_gauges = NULL, rain_gauges = NULL,
-       boundary_file = NULL, catchment_saar = NULL, hypsometric_file = NULL, ratings_file = NULL,
+       boundary_file = NULL, catchment_saar = NULL, saar_file = NULL,
+       saar_dataset = "HadUK_1991_2020", hypsometric_file = NULL, ratings_file = NULL,
        performance_file = NULL, performance_events = 10, event_hours = 72, radar_file = NULL,
        models = NULL, match_hours = 12, volume_hours = 36,
        data_folder = "data", output_folder = "inception", min_coverage = 0.9, pdm_files = TRUE,
@@ -49,6 +50,8 @@
   }
   need(is.null(s$catchment_saar) || (.one_number(s$catchment_saar) && s$catchment_saar > 0),
        "catchment_saar must be a number above 0")
+  need(.one_text(s$saar_dataset) && s$saar_dataset %in% names(.saar_columns),
+       "saar_dataset must be one of ", paste(names(.saar_columns), collapse = ", "))
   need(.one_text(s$data_folder), "data_folder must be a folder's name")
   need(.one_text(s$output_folder), "output_folder must be a folder's name")
   need(length(s$river_gauges) || length(s$rain_gauges), "give some river_gauges or rain_gauges")
@@ -62,7 +65,7 @@
   problems <- c(problems, models$problems)
   s$models <- models$models
   s$rain_gauges <- gauges$table
-  for (key in c("boundary_file", "hypsometric_file", "ratings_file", "performance_file",
+  for (key in c("boundary_file", "saar_file", "hypsometric_file", "ratings_file", "performance_file",
                 "radar_file", "word_template")) {
     if (is.null(s[[key]])) next
     got <- .inception_file(s[[key]], in_data)

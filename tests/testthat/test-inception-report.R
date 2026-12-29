@@ -291,6 +291,73 @@ test_that("each river gauge has the weights and rain of its own catchment", {
   expect_match(html, "Thiessen weights over each river gauge")
 })
 
+# Average annual rain by 1 km squares, the same all the way up. A's box, 1.5 to 2.5 km, is 800 and its
+# area, 0 to 4 km, averages 1000. B's box is 1000 and its area, 4 to 10 km, averages 1300.
+put_saar <- function(folder, name, column = "1991to2020") {
+  by_x <- c(1200, 800, 800, 1200, 1000, 1000, 1000, 1600, 1600, 1600)
+  at <- expand.grid(x = 1:10, y = 1:10)
+  grid <- data.frame(x = at$x * 1000 - 500, y = at$y * 1000 - 500)
+  grid[[column]] <- by_x[at$x]
+  sf::st_write(sf::st_as_sf(grid, coords = c("x", "y"), crs = 27700),
+               file.path(folder, "data", name), quiet = TRUE)
+}
+
+test_that("weights are adjusted by a grid of average annual rain", {
+  folder <- make_catchment(list(saar_file = "saar.shp"))
+  put_saar(folder, "saar.shp")
+  data.table::fwrite(data.frame(x = c(0, 5, 5, 0) * 1000, y = c(0, 0, 10, 10) * 1000),
+                     file.path(folder, "data", "upper.csv"))
+  s <- yaml::read_yaml(file.path(folder, "inception.yml"))
+  s$river_gauges[[1]]$boundary_file <- "upper.csv"
+  yaml::write_yaml(s, file.path(folder, "inception.yml"))
+  x <- run(folder)
+  # 1000/800 and 1300/1000, not the 800 and 1250 typed in for the gauges.
+  expect_equal(as.numeric(x$weights@factors), c(1.25, 1.3), tolerance = 1e-6)
+  expect_equal(x$annual_rain$saar_mm, c(800, 1000), tolerance = 1e-6)
+  # 0.4 x 0.1 x 1.25 + 0.6 x 0.2 x 1.3
+  expect_equal(range(x$catchment_rain$rain_mm), c(0.206, 0.206), tolerance = 1e-6)
+  # The rainfac is 0.4 x 1.25 + 0.6 x 1.3 = 1.28, and the SAAR 0.4 x 1000 + 0.6 x 1300 = 1180.
+  w <- data.table::fread(file.path(folder, "inception", "tables", "gauge_weights.csv"))
+  expect_equal(w$pdm_weight, c(0.5, 0.78) / 1.28, tolerance = 1e-6)
+  html <- paste(readLines(x$report, warn = FALSE), collapse = "")
+  expect_match(html, "SAAR is 1180 mm. The rainfac that goes with the PDM weights is 1.280")
+  # Upper is 0.8 A and 0.2 B, whose part of it, 4 to 5 km, is 1000.
+  expect_equal(x$river_weights$factor, c(1.25, 1), tolerance = 1e-6)
+  expect_equal(x$river_weights$rainfac, c(1.2, 1.2), tolerance = 1e-6)
+  expect_equal(x$river_rain$Bridge$rain_mm[1], 0.8 * 0.1 * 1.25 + 0.2 * 0.2, tolerance = 1e-6)
+})
+
+test_that("the grid can be the Met Office's NetCDF", {
+  skip_if_not_installed("ncdf4")
+  folder <- make_catchment(list(saar_file = "saar.nc"))
+  east <- ncdf4::ncdim_def("projection_x_coordinate", "m", (1:10) * 1000 - 500)
+  north <- ncdf4::ncdim_def("projection_y_coordinate", "m", (1:10) * 1000 - 500)
+  rain <- ncdf4::ncvar_def("rainfall", "mm", list(east, north), -999)
+  nc <- ncdf4::nc_create(file.path(folder, "data", "saar.nc"), rain)
+  ncdf4::ncvar_put(nc, rain, rep(c(1200, 800, 800, 1200, 1000, 1000, 1000, 1600, 1600, 1600), 10))
+  ncdf4::nc_close(nc)
+  # As from the shapefile above.
+  expect_equal(as.numeric(run(folder)$weights@factors), c(1.25, 1.3), tolerance = 1e-6)
+})
+
+test_that("a grid of average annual rain that will not do is refused or reported", {
+  folder <- make_catchment(list(saar_file = "saar.gpkg"))
+  put_saar(folder, "saar.gpkg", "1961to1990")
+  expect_error(run(folder), "no column 1991to2020 or saar, for HadUK_1991_2020")
+  folder <- make_catchment(list(saar_file = "saar.gpkg", saar_dataset = "HadUK"))
+  put_saar(folder, "saar.gpkg")
+  expect_error(run(folder), "saar_dataset must be one of")
+  # A gauge off the grid has no SAAR, so the weights are left as they are, and it says so.
+  folder <- make_catchment(list(saar_file = "saar.gpkg"))
+  put_saar(folder, "saar.gpkg")
+  s <- yaml::read_yaml(file.path(folder, "inception.yml"))
+  s$rain_gauges[[1]]$x <- -2000
+  yaml::write_yaml(s, file.path(folder, "inception.yml"))
+  x <- run(folder)
+  expect_match(x$left_out[["SAAR adjustment"]], "No SAAR value above 0 in gauge_saar for: A")
+  expect_length(x$weights@factors, 0)
+})
+
 test_that("one river gauge's boundary serves for the whole catchment", {
   folder <- make_catchment(list(boundary_file = NULL),
                            gauge = list(boundary_file = "boundary.csv", catchment_saar = 1000))

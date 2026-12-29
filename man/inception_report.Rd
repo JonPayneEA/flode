@@ -77,6 +77,11 @@ for average annual rain (SAAR) if every gauge and the catchment have one. Withou
 averaged equally. At a step where some gauges are missing the rest share the weight; where all
 are missing the rain is missing.
 
+\strong{SAAR from a grid.} \code{saar_file} is a grid of average annual rain, such as HadUK-Grid's for
+1991 to 2020. Each gauge's factor is then the grid over its Thiessen area, over the grid at the gauge
+(\code{\link[reach.basin:saar_at_areas]{reach.basin::saar_at_areas()}}, \code{\link[reach.basin:saar_at_gauges]{reach.basin::saar_at_gauges()}}), and any SAAR typed in is not
+used, so two datasets never mix. The report also gives the weights and rainfac for PDM.
+
 \strong{Each river gauge's rain.} A river gauge with a \code{boundary_file} of its own has its own weights
 and its own rain, which is what its PDM needs. Its SAAR is \code{catchment_saar}, or else the one in
 its FEH descriptors. A gauge without a boundary has only the whole catchment's rain, and the

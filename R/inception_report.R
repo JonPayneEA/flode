@@ -69,6 +69,11 @@
 #' averaged equally. At a step where some gauges are missing the rest share the weight; where all
 #' are missing the rain is missing.
 #'
+#' **SAAR from a grid.** `saar_file` is a grid of average annual rain, such as HadUK-Grid's for
+#' 1991 to 2020. Each gauge's factor is then the grid over its Thiessen area, over the grid at the gauge
+#' ([reach.basin::saar_at_areas()], [reach.basin::saar_at_gauges()]), and any SAAR typed in is not
+#' used, so two datasets never mix. The report also gives the weights and rainfac for PDM.
+#'
 #' **Each river gauge's rain.** A river gauge with a `boundary_file` of its own has its own weights
 #' and its own rain, which is what its PDM needs. Its SAAR is `catchment_saar`, or else the one in
 #' its FEH descriptors. A gauge without a boundary has only the whole catchment's rain, and the
@@ -130,13 +135,22 @@ inception_report <- function(folder) {
     boundary <- rivers[[1L]]$boundary
     if (is.null(s$catchment_saar)) s$catchment_saar <- rivers[[1L]]$catchment_saar
   }
+  grid <- if (!is.null(s$saar_file) && !is.null(gauges)) {
+    edges <- c(list(boundary), lapply(rivers, `[[`, "boundary"))
+    .read_saar(s$saar_file, s$saar_dataset, c(gauges$x, unlist(lapply(edges, `[[`, "x"))),
+               c(gauges$y, unlist(lapply(edges, `[[`, "y"))))
+  }
+  if (!is.null(grid)) {
+    gauges$saar <- .saar_of_gauges(gauges, grid)
+    rain$gauges$saar <- gauges$saar[match(rain$gauges$name, gauges$name)]
+  }
 
   message("Writing the report")
   events <- .inception_events(s)
   profiles <- lapply(rivers, .river_profile, events = events, s = s, period = period)
-  parts <- list(rain = .part_rain(rain, s), weights = .part_weights(rain, boundary, s))
+  parts <- list(rain = .part_rain(rain, s), weights = .part_weights(rain, boundary, s, grid))
   catchment <- .catchment_rain(rain, parts$weights$weights)
-  own <- .part_river_rain(rivers, if (!whole) rain, s)
+  own <- .part_river_rain(rivers, if (!whole) rain, s, grid)
   parts$own <- own
   parts$radar <- .part_radar(rain, catchment, s, period)
   daily <- .inception_daily(rain)
