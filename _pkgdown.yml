@@ -12,6 +12,7 @@ reference:
     contents:
       - new_catchment
       - set_catchment
+      - inception_report
       - run_catchment
       - flode_workflows
       - flode_workflow

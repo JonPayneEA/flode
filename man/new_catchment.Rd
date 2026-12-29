@@ -25,7 +25,8 @@ rating's review (\code{\link[reach.rate:review_rating]{reach.rate::review_rating
 (\code{\link[reach.hydro:check_record]{reach.hydro::check_record()}}, \code{\link[reach.hydro:calibrate_site]{reach.hydro::calibrate_site()}}, \code{\link[reach.hydro:diagnose_site]{reach.hydro::diagnose_site()}}
 and \code{\link[reach.hydro:input_uncertainty]{reach.hydro::input_uncertainty()}}, \verb{3_checks} to \verb{6_uncertainty}), and \code{postproc.yml} for
 the error correction (\code{\link[reach.hydro:postprocess_site]{reach.hydro::postprocess_site()}}, \verb{7_postprocessing}), each from its
-template, which its own package keeps. Each module writes its own numbered folder
+template, which its own package keeps. \code{inception.yml} is for \code{\link[=inception_report]{inception_report()}}, the first look
+at the gauges before any of it. Each module writes its own numbered folder
 beside them when it runs, and \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}} writes \code{index.md}, which says
 what has been run and what is out of date. Existing files are never overwritten.
 }
@@ -43,6 +44,7 @@ its own: it takes the rain \verb{1_rain} recommends.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{library(flode)
 new_catchment("My_River", practice = TRUE)
+inception_report("My_River")      # the gauges, the records and the rating: a first look
 run_catchment("My_River")         # each module in turn, stopping where you decide
 review_rating("My_River")         # or one at a time: the rating, into My_River/2_rating
 compare_rain("My_River")          # the rain comparison, into My_River/1_rain

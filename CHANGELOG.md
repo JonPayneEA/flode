@@ -10,6 +10,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- `inception_report()` writes the report that opens a PDM build, from one settings file: the gauges and how full their records are, each water year, the rain gauges against each other, Thiessen and SAAR weights, the rating against the archive, the largest events, and the files for PDM for PCs. `new_catchment()` adds its settings, `inception.yml`. River network models are not covered
 - `new_catchment()` sets up a catchment's folder and `set_catchment()` changes its settings by name. They come from `reach.hydro` and write the same files, `rating.yml` now from `reach.rate`'s own template
 - `run_catchment()` runs a catchment's modules in order, stopping where a person has to decide. It comes from `reach.hydro` and works as before
 - `reach.meteo`, `reach.network`, `reach.postproc`, `reach.rate` and `reach.basin` added to the core sub-packages

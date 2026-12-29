@@ -1,0 +1,66 @@
+# Settings for the inception report: inception_report("My_River") reads this file, inception.yml in
+# the catchment's folder, and writes inception/. It is for a PDM catchment, not a river network.
+# Folders are relative to this file; file names are in data_folder. Leave out what you do not have:
+# its section is left out, and the report says so.
+
+# ---- 1. Fill these in --------------------------------------------------------------------
+
+# The water years the report covers, by the year each starts in: 2020 to 2023 is 1 October 2020 to
+# 30 September 2024.
+period:
+  from_year: 2020
+  to_year: 2023
+
+# The flow station's WISKI ID, in quotes to keep a leading zero. Its 15-minute flow and level come
+# from the EA Hydrology API. Name flow_file or level_file to read a CSV instead.
+river:
+  river_station: null       # such as "521245_FW"
+  flow_file: null           # flow, m3/s: a time and a value column
+  level_file: null          # level, m
+
+# The rain gauges, by WISKI ID. Each may also have:
+#   name       what to call it in the report
+#   saar       its average annual rain, mm, from the SAAR map
+#   elevation  its height, m above datum
+#   file       a CSV of its rain, mm per step, to read instead of the API; give x and y too,
+#              its easting and northing
+rain:
+  rain_gauges: []
+  # rain_gauges:
+  #   - {id: "403910", name: Hill Farm, saar: 1010, elevation: 145}
+  #   - {id: "342386"}
+
+# ---- 2. What you have --------------------------------------------------------------------
+
+catchment:
+  boundary_file: null       # a shapefile, a GeoPackage, or a CSV of x and y: Thiessen weights
+  catchment_saar: null      # the catchment's SAAR, mm: with every gauge's saar, adjusts for it
+  hypsometric_file: null    # a CSV of elevation and area_fraction, the share at or above it
+
+# The rating, from the operational ratings export, or limb by limb: Q = C (h - a)^n.
+rating:
+  ratings_file: null
+  rating_station_id: null   # the station's id in the export, if it holds others
+  rating_limbs: []
+  # rating_limbs:
+  #   - {from: 0.1, to: 0.8, C: 8, a: 0.1, n: 1.6}
+  #   - {from: 0.8, to: 2.0, C: 8.4, a: 0.1, n: 1.8}
+
+# Lines to draw on the charts, by name.
+thresholds:
+  flow_thresholds: null     # such as {QMED: 5.6}, m3/s
+  level_thresholds: null    # such as {Alert: 0.9}, m
+
+# The performance testing events for the flow station, PT_raw_data.csv.
+performance:
+  performance_file: null
+  performance_events: 10    # how many of the largest to list, for flow and for level
+  event_hours: 72           # hours either side of each peak to download; 0 for none
+
+# ---- 3. Rarely changed -------------------------------------------------------------------
+
+options:
+  data_folder: data
+  output_folder: inception
+  min_coverage: 0.9         # the least share of a year's readings for its rain to count
+  pdm_files: true           # write the flow, level and catchment rain for PDM for PCs
