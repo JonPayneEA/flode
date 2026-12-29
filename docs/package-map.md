@@ -31,7 +31,6 @@ flowchart LR
 
   utils -->|helpers| io
   uq -->|error maths| rate
-  io -->|rain, stage and flow| hydro
   io -->|gauges| forcing
   io -->|stage| rate
   rate -->|ratings| hydro
@@ -48,6 +47,7 @@ flowchart LR
   viz -->|colours and theme| meteo
   viz -->|colours and theme| network
 
+  io -.->|rain and flow| hydro
   io -.->|gauge locations| basin
   basin -->|gauge weights| forcing
   meteo -.->|rain| forcing
@@ -73,6 +73,8 @@ and pipelines.
 - `reach.utils` holds the classes for a series of rainfall, flow, level or evaporation, such as
   `FlodeFlow_15min`. `reach.io` and `read_hydro_series()` both return them, and `reach.hydro` and
   `reach.rate` take either.
+- `reach.hydro` takes the series `reach.io` returns, but does not fetch them. In a catchment run it
+  reads the flow record from your own file.
 - `reach.basin` mentions `reach.io` only in its help pages.
 - `reach.validate` holds the general scores of simulated flow and ensembles, such as `nse()` and
   `ensemble_scores()`. `reach.hydro` uses them, and keeps the objectives it calibrates to. Quality control of gauge data stays in `reach.io`.
