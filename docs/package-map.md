@@ -30,6 +30,7 @@ flowchart LR
   validate["<b>reach.validate</b><br/>scores against observed flow"]
 
   utils -->|helpers| io
+  utils -->|water years, series| viz
   uq -->|error maths| rate
   io -->|gauges| forcing
   io -->|stage| rate
@@ -61,6 +62,7 @@ flowchart LR
 and pipelines.
 
 - `reach.meteo` and `reach.network` use no other reach package but `reach.viz`.
+- `reach.viz` takes water years, seasons and the series classes from `reach.utils`.
 - `reach.viz` holds the chart style, and `flood_draw()` and `flood_ggplot()`, which draw one
   description of a chart in base R and in ggplot2. Every package that draws charts takes its
   colours and theme from it and keeps its own charts.
