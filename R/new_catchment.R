@@ -7,7 +7,7 @@
 # Created: 2026-12-05
 # Tier: 1
 # Inputs: a folder path; settings by name
-# Outputs: rain.yml, rating.yml, site.yml, postproc.yml and data/
+# Outputs: rain.yml, rating.yml, site.yml, postproc.yml, inception.yml and data/
 # Dependencies: reach.hydro, reach.forcing, reach.rate (their templates)
 # =============================================================================
 
@@ -19,7 +19,8 @@
 #' ([reach.hydro::check_record()], [reach.hydro::calibrate_site()], [reach.hydro::diagnose_site()]
 #' and [reach.hydro::input_uncertainty()], `3_checks` to `6_uncertainty`), and `postproc.yml` for
 #' the error correction ([reach.hydro::postprocess_site()], `7_postprocessing`), each from its
-#' template, which its own package keeps. Each module writes its own numbered folder
+#' template, which its own package keeps. `inception.yml` is for [inception_report()], the first look
+#' at the gauges before any of it. Each module writes its own numbered folder
 #' beside them when it runs, and [reach.utils::catchment_status()] writes `index.md`, which says
 #' what has been run and what is out of date. Existing files are never overwritten.
 #'
@@ -37,6 +38,7 @@
 #' ```r
 #' library(flode)
 #' new_catchment("My_River", practice = TRUE)
+#' inception_report("My_River")      # the gauges, the records and the rating: a first look
 #' run_catchment("My_River")         # each module in turn, stopping where you decide
 #' review_rating("My_River")         # or one at a time: the rating, into My_River/2_rating
 #' compare_rain("My_River")          # the rain comparison, into My_River/1_rain
@@ -80,6 +82,12 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   } else {
     file.copy(system.file("examples", "postproc.yml", package = "reach.hydro"), postproc_file)
   }
+  inception_file <- file.path(folder, "inception.yml")
+  if (file.exists(inception_file)) {
+    kept <- c(kept, inception_file)
+  } else {
+    writeLines(.catchment_inception_yml(practice), inception_file)
+  }
   if (practice) kept <- c(kept, .write_rating_practice(file.path(folder, "data")))
   if (length(kept)) {
     message("Kept as they were (new_catchment() never overwrites): ",
@@ -90,8 +98,10 @@ new_catchment <- function(folder, practice = FALSE, ...) {
           if (!practice) {
             paste0("  1. Put the data in ", file.path(folder, "data"),
                    " (README.txt there says what).\n",
-                   "  2. Fill in section 1 of rain.yml, and of site.yml to calibrate.\n")
+                   "  2. Fill in section 1 of inception.yml and rain.yml, and of site.yml to ",
+                   "calibrate.\n")
           },
+          "  inception_report(\"", folder, "\")\n",
           "  review_rating(\"", folder, "\")\n",
           "  compare_rain(\"", folder, "\")\n",
           "  reach.utils::catchment_status(\"", folder, "\")")
@@ -217,4 +227,29 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   c("# Practice settings, made by new_catchment(practice = TRUE): ready to run. The data are",
     "# made up. On purpose, the gaugings above 0.8 m sit up to 12% above the rating in force.",
     template)
+}
+
+# inception.yml for a catchment folder: the template, filled in for the practice data when asked.
+.catchment_inception_yml <- function(practice) {
+  template <- readLines(system.file("examples", "inception.yml", package = "flode"), warn = FALSE)
+  if (!practice) return(template)
+  g <- .rain_practice_data()$gauges
+  title <- c("Mill Lane", "Church Green", "Hill Farm", "West Moor")
+  fill <- list(
+    "  from_year:" = "  from_year: 2010",
+    "  to_year:" = "  to_year: 2011",
+    "  flow_file:" = "  flow_file: flow_15min.csv",
+    "  level_file:" = "  level_file: stage.csv",
+    "  rain_gauges:" = c("  rain_gauges:", sprintf(
+      "    - {id: \"%s\", name: %s, file: %s, x: %d, y: %d}", g$name, title, g$file, g$x, g$y)),
+    "  boundary_file:" = "  boundary_file: boundary.csv",
+    "  ratings_file:" = "  ratings_file: ratings.csv")
+  for (key in names(fill)) {
+    at <- which(startsWith(template, key))
+    .check(length(at) == 1, paste("The example settings have changed; cannot fill:", key))
+    template <- append(template[-at], fill[[key]], at - 1L)
+  }
+  c("# Practice settings, made by new_catchment(practice = TRUE): ready to run. The data are made",
+    "# up. On purpose, Hill Farm's clock is three hours late and Church Green's funnel is blocked",
+    "# from October to December 2011.", template)
 }

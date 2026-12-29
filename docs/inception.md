@@ -1,7 +1,19 @@
 # The inception report in flode
 
+`inception_report()` writes the whole report for a catchment:
+
+```r
+library(flode)
+new_catchment("My_River")       # puts inception.yml in the folder: fill in section 1
+inception_report("My_River")    # writes My_River/inception/report.html
+```
+
+It is for PDM (rainfall-runoff) catchments: one flow station and the rain above it. River network
+models are not covered yet. A section with no data is left out, and the report says which and why.
+Try it on made-up data with `new_catchment("Practice", practice = TRUE)`.
+
 Which function does the work of each section of the inception analysis script. Section numbers are
-the script's own.
+the script's own; each function also works by itself.
 
 | Section | Function |
 |---|---|
