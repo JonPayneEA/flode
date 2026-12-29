@@ -35,6 +35,7 @@ library(flode)
 *Planned: `reach.ensemble` (quantile extraction, member weighting, exceedance probability) will be added once released.*
 
 [How the packages connect](docs/package-map.md) shows which of them call each other today.
+[The inception report in flode](docs/inception.md) gives the function for each section of the script.
 [Rules for classes](docs/classes.md) says when to use S7, what a class must offer and what CI checks.
 
 ## Example workflows
