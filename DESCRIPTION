@@ -34,6 +34,7 @@ Imports:
     graphics,
     grDevices,
     S7,
+    sf,
     stats,
     utils,
     yaml
@@ -51,6 +52,7 @@ Remotes:
     JonPayneEA/reach.forcing,
     JonPayneEA/reach.validate
 Suggests:
+    ncdf4,
     testthat (>= 3.0.0),
     pak,
     remotes,

@@ -21,6 +21,8 @@ period:
 #   level_file            the same for its level, m
 #   descriptors_file      its FEH catchment descriptors: a .cd3, the FEH Web Service's CSV, or a
 #                         CSV of names and values
+#   boundary_file         the area its PDM covers, as boundary_file below: its own weights and rain
+#   catchment_saar        that area's SAAR, mm; left out, the one in descriptors_file is used
 #   photo                 a photograph, PNG or JPEG
 #   thresholds            each a name and a flow or a level, drawn on its charts and its crossings
 #                         counted; with target_area and lead_hours if it has them
@@ -35,6 +37,7 @@ river:
   #   - id: "000001_FW"
   #     type: Flat V weir
   #     descriptors_file: bridge.cd3
+  #     boundary_file: bridge.shp
   #     thresholds:
   #       - {name: QMED, flow: 5.6}
   #       - {name: Flood warning, level: 1.2, target_area: "123FWF45A", lead_hours: 2}
@@ -61,7 +64,14 @@ rain:
 # ---- 2. What you have --------------------------------------------------------------------
 
 catchment:
+  # The boundary of the whole sub-basin. Each river gauge can have its own too, above.
   boundary_file: null       # a shapefile, a GeoPackage, or a CSV of x and y: Thiessen weights
+  # Average annual rain, to put right a gauge that is drier or wetter than the area it stands for.
+  # Best from a grid: HadUK-Grid's NetCDF, or a shapefile or a GeoPackage. It is then read at every
+  # gauge and over every area, and no saar given by hand is used.
+  saar_file: null
+  saar_dataset: HadUK_1991_2020  # or HadUK_1961_1990, or FEH_1961_1990
+  # Without a grid, by hand. Take the gauges' and the catchment's from the same dataset.
   catchment_saar: null      # the catchment's SAAR, mm: with every gauge's saar, adjusts for it
   hypsometric_file: null    # a CSV of elevation and area_fraction, the share at or above it
   radar_file: null          # HYRAD's CSV of the catchment's average rain, to set against the gauges
