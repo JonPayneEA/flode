@@ -16,6 +16,7 @@ data frame of \code{time} and \code{rain_mm}), \code{river_weights} and \code{ri
 gauge with a boundary of its own: a table, and a list by gauge), \code{limb_joins},
 \code{comparison} (a list by gauge of
 \code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{rating_differences}, \code{gauged}, \code{radar},
+\code{river_radar},
 \code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
 web page, your words and the Word draft). Anything not worked out is \code{NULL}.

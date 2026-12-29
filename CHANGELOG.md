@@ -14,6 +14,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `inception_report()` sets the rating in use beside the one in WISKI (`wiski_limbs`) and the spot gaugings (`gaugings_file`), scores the models in use against their gauges (`models`), and compares HYRAD's catchment rain with the gauges (`radar_file`)
 - `inception_report()` takes a boundary for each river gauge (`boundary_file` under the gauge) and gives each its own rain gauge weights and its own rain file for PDM for PCs
 - `inception_report()` adjusts the rain gauge weights by a grid of average annual rain, such as HadUK-Grid's (`saar_file`), and gives the weights and rainfac for PDM
+- `inception_report()` compares HYRAD's rain with the gauges for each river gauge's own catchment (`radar_file` or `radar_id` under the gauge)
 - `new_catchment()` sets up a catchment's folder and `set_catchment()` changes its settings by name. They come from `reach.hydro` and write the same files, `rating.yml` now from `reach.rate`'s own template
 - `run_catchment()` runs a catchment's modules in order, stopping where a person has to decide. It comes from `reach.hydro` and works as before
 - `reach.meteo`, `reach.network`, `reach.postproc`, `reach.rate` and `reach.basin` added to the core sub-packages
