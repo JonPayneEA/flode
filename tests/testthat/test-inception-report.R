@@ -15,7 +15,7 @@ hours <- as.POSIXct("2010-10-01 09:00:00", tz = "UTC") + 3600 * (0:8759)
 
 # A catchment 10 km square. Gauge A is at x = 2 km and B at 6 km, so the line between their polygons
 # is at 4 km: weights 0.4 and 0.6. Rain is 0.1 mm an hour at A and 0.2 at B.
-# `gauge` adds to the river gauge. No Word draft unless a test asks, as pandoc may not be there.
+# `gauge` adds to the river gauge.
 make_catchment <- function(settings = list(), gauge = list(), a = 0.1, b = 0.2, level = 0.5,
                            flow = level, env = parent.frame()) {
   folder <- file.path(withr::local_tempdir(.local_envir = env), "Test_Brook")
@@ -31,7 +31,7 @@ make_catchment <- function(settings = list(), gauge = list(), a = 0.1, b = 0.2, 
   data.table::fwrite(data.frame(x = c(0, 10, 10, 0, 0) * 1000, y = c(0, 0, 10, 10, 0) * 1000),
                      file.path(folder, "data", "boundary.csv"))
   basic <- list(
-    from_year = 2010L, to_year = 2010L, word_draft = FALSE,
+    from_year = 2010L, to_year = 2010L,
     river_gauges = list(utils::modifyList(
       list(id = "0123", name = "Bridge", flow_file = "flow.csv", level_file = "level.csv"), gauge)),
     rain_gauges = list(
@@ -80,8 +80,9 @@ test_that("a full set of files gives the answers worked by hand", {
                  "Hypsometric|heights", "Rating review", "Files for PDM for PCs")) {
     expect_match(html, part)
   }
-  # What a person has to write is in the draft, not on the page, nor is a heading left bare.
-  expect_false(grepl("To write|Introduction|Flood history", html))
+  # The sections a person writes are there as prompts, without the tables to fill in.
+  expect_match(html, "To write: Say why this catchment was chosen")
+  expect_false(grepl("Area flooded", html))
   expect_output(print(x), "Test_Brook.*Nothing was flagged.*Report: ")
 })
 
@@ -125,7 +126,7 @@ test_that("sections with nothing to work on are left out, with why", {
   folder <- make_catchment()
   local_mocked_bindings(.inception_stations = function(ids) NULL)
   local_mocked_bindings(.inception_download = function(...) stop("none there", call. = FALSE))
-  yaml::write_yaml(list(from_year = 2010L, to_year = 2010L, word_draft = FALSE,
+  yaml::write_yaml(list(from_year = 2010L, to_year = 2010L,
                         river_gauges = list(list(id = "0123", flow_file = "flow.csv"))),
                    file.path(folder, "inception.yml"))
   x <- run(folder)
@@ -242,9 +243,6 @@ test_that("new_catchment() writes inception.yml, keeps it, and its practice data
   suppressMessages(new_catchment(folder, practice = TRUE))
   file <- file.path(folder, "inception.yml")
   expect_true(file.exists(file))
-  # As it comes it writes a Word draft too; that is tested below.
-  settings <- readLines(file)
-  writeLines(sub("word_draft: true", "word_draft: false", settings, fixed = TRUE), file)
   expect_silent(x <- run(folder))
   # The blocked funnel is found; the three-hour clock error is for compare_rain().
   expect_length(x$flags, 1)
@@ -373,4 +371,74 @@ test_that("without pandoc the rest is still written", {
   expect_message(x <- inception_report(make_catchment(list(word_draft = TRUE))), "No Word draft")
   expect_null(x$draft)
   expect_true(file.exists(x$report))
+})
+
+test_that("words written under a prompt take its place, and are never changed", {
+  folder <- make_catchment()
+  x <- run(folder)
+  file <- file.path(folder, "inception_words.md")
+  expect_identical(normalizePath(x$words), normalizePath(file))
+  first <- readLines(file)
+  # Made and left alone, it changes nothing: every prompt is still to write.
+  page <- function(x) paste(readLines(x$report, warn = FALSE), collapse = "\n")
+  count <- function(html) lengths(regmatches(html, gregexpr("To write: ", html)))
+  prompts <- sum(startsWith(first, "> "))
+  expect_equal(count(page(x)), prompts)
+  expect_equal(count(page(run(folder))), prompts)
+  expect_identical(readLines(file), first)
+
+  under <- function(lines, prompt, ...) {
+    at <- grep(paste0("> ", prompt), lines, fixed = TRUE)
+    expect_length(at, 1)
+    append(lines, c(...), at)
+  }
+  grDevices::png(file.path(folder, "map.png"))
+  graphics::plot(1)
+  grDevices::dev.off()
+  lines <- under(first, "Say why this catchment", "It floods, <often>", "and early.", "",
+                 "- One", "  goes on", "- Two", "", "1. First", "2. Second")
+  lines <- under(lines, "Add maps of elevation", "![The hills](map.png)", "![Gone](no.png)")
+  row <- grep("| Date | River |", lines, fixed = TRUE) + 2L
+  lines[row] <- "| 2007 | Test | Mill \\| Weir | High | Me |"
+  # The same prompt stands under each gauge: only A's is written.
+  a <- grep("^#### A$", lines)
+  fit <- grep("> Say whether the gauge is fit to use", lines, fixed = TRUE)
+  lines <- append(lines, "A is fit.", min(fit[fit > a]))
+  writeLines(lines, file)
+  x <- run(folder)
+  html <- page(x)
+  expect_equal(count(html), prompts - 4)
+  for (part in c("<p>It floods, &lt;often&gt; and early.</p>",
+                 "<ul><li>One goes on</li><li>Two</li></ul>", "<p>1. First</p>",
+                 "<figcaption>The hills</figcaption>", "There is no PNG or JPEG at",
+                 "<td>Mill | Weir</td>")) {
+    expect_match(html, part, fixed = TRUE)
+  }
+  expect_match(html, "id=\"a\">A<.*A is fit.*id=\"b\">B<")
+  expect_length(x$flags, 0)
+  expect_identical(readLines(file), lines)
+})
+
+test_that("a new gauge's prompts are added, and words with no place left are flagged", {
+  folder <- make_catchment()
+  run(folder)
+  file <- file.path(folder, "inception_words.md")
+  lines <- readLines(file)
+  at <- grep("> Describe the gauge: ", lines, fixed = TRUE)
+  lines <- append(lines, "A flat weir.", at)
+  writeLines(lines, file)
+  settings <- yaml::read_yaml(file.path(folder, "inception.yml"))
+  settings$river_gauges[[1]]$name <- "New Bridge"
+  yaml::write_yaml(settings, file.path(folder, "inception.yml"))
+  x <- run(folder)
+  after <- readLines(file)
+  expect_identical(after[seq_along(lines)], lines)
+  # Its profile has its own headings above it again. There is no rating, so no more than that.
+  expect_identical(grep("^#", after[-seq_along(lines)], value = TRUE)[1:3],
+                   c("## Hydrometric data", "### River gauges", "#### New Bridge"))
+  expect_length(x$flags, 1)
+  expect_match(x$flags, "River gauges > Bridge > Describe the gauge", fixed = TRUE)
+  expect_match(paste(readLines(file.path(folder, "inception", "summary.md")), collapse = ""),
+               "has words that no prompt")
+  expect_false(grepl("A flat weir", paste(readLines(x$report, warn = FALSE), collapse = "")))
 })

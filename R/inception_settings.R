@@ -15,7 +15,7 @@
        boundary_file = NULL, catchment_saar = NULL, hypsometric_file = NULL, ratings_file = NULL,
        performance_file = NULL, performance_events = 10, event_hours = 72,
        data_folder = "data", output_folder = "inception", min_coverage = 0.9, pdm_files = TRUE,
-       word_draft = TRUE, word_template = NULL)
+       word_draft = FALSE, word_template = NULL)
 }
 
 # The settings in a catchment's folder, checked. Every problem is named at once. The files come back

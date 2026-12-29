@@ -1,7 +1,8 @@
 # Settings for the inception report: inception_report("My_River") reads this file, inception.yml in
-# the catchment's folder, and writes inception/: the evidence as report.html, and a draft of the
-# report in Word. It is for PDM catchments, not river networks. Folders are relative to this file;
-# file names are in data_folder. Leave out what you do not have: the report says what is missing.
+# the catchment's folder, and writes the report as inception/report.html. Your own words for it go
+# in inception_words.md, which the first run makes. It is for PDM catchments, not river networks.
+# Folders are relative to this file; file names are in data_folder. Leave out what you do not have:
+# the report says what is missing.
 
 # ---- 1. Fill these in --------------------------------------------------------------------
 
@@ -74,5 +75,5 @@ options:
   output_folder: inception
   min_coverage: 0.9         # the least share of a year's readings for its rain to count
   pdm_files: true           # write each flow and level and the catchment rain for PDM for PCs
-  word_draft: true          # write a Word draft of the report; an earlier one is never touched
+  word_draft: false         # true writes the report in Word too; an earlier one is never touched
   word_template: null       # a Word document whose styles, header and footer the draft takes

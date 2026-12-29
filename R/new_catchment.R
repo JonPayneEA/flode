@@ -20,7 +20,7 @@
 #' and [reach.hydro::input_uncertainty()], `3_checks` to `6_uncertainty`), and `postproc.yml` for
 #' the error correction ([reach.hydro::postprocess_site()], `7_postprocessing`), each from its
 #' template, which its own package keeps. `inception.yml` is for [inception_report()], the first
-#' look at the gauges before any of it, and the draft of the inception report. Each module writes
+#' look at the gauges before any of it, and the inception report. Each module writes
 #' its own numbered folder beside them when it runs, and [reach.utils::catchment_status()] writes
 #' `index.md`, which says what has been run and what is out of date. Existing files are never
 #' overwritten.
