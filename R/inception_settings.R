@@ -287,11 +287,66 @@
   list(table = table, problems = character(0))
 }
 
+# What inception.yml says to do with one rain gauge's record: the hours to move it by, whether its
+# logger keeps local time, whether to leave it out, or the spells to blank (a data frame of `from`
+# and `to`, the days in full), and why.
+.inception_decision <- function(g) {
+  if (!is.list(g)) g <- list(id = g)
+  who <- paste("rain gauge", if (length(g$id) == 1L) g$id else "")
+  problems <- character(0)
+  need <- function(ok, ...) if (!isTRUE(ok)) problems <<- c(problems, paste0(who, ": ", ...))
+  shift <- g$shift_hours
+  if (!is.null(shift)) {
+    need(.one_number(shift) && shift != 0 && abs(shift) <= 24,
+         "shift_hours must be a number of hours, no more than 24: -3 for a clock 3 hours late")
+  }
+  need(is.null(g$local_time) || isTRUE(g$local_time) || isFALSE(g$local_time),
+       "local_time must be true or false")
+  need(is.null(shift) || !isTRUE(g$local_time), "give shift_hours or local_time, not both")
+
+  out <- g$leave_out
+  blanked <- NULL
+  if (!is.null(out) && !is.logical(out)) {
+    # One spell may be given without a list round it.
+    spells <- if (length(out) == 2L && all(lengths(out) == 1L)) list(out) else as.list(out)
+    day <- function(v) {
+      v <- as.character(v)
+      if (length(v) == 1L && grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", v)) {
+        as.Date(v, optional = TRUE)
+      } else {
+        as.Date(NA)
+      }
+    }
+    ends <- lapply(spells, function(p) if (length(p) == 2L) list(day(p[[1L]]), day(p[[2L]])))
+    good <- vapply(ends, function(e) {
+      length(e) == 2L && !is.na(e[[1L]]) && !is.na(e[[2L]]) && e[[1L]] <= e[[2L]]
+    }, logical(1))
+    need(length(spells) && all(good),
+         "leave_out must be true, or spells such as [[\"2011-09-28\", \"2012-01-02\"]], each the ",
+         "first day and the last")
+    if (length(spells) && all(good)) {
+      blanked <- data.frame(from = do.call(c, lapply(ends, `[[`, 1L)),
+                            to = do.call(c, lapply(ends, `[[`, 2L)))
+    }
+  }
+  need(!is.logical(out) || isTRUE(out) || isFALSE(out), "leave_out must be true, false or spells")
+  decided <- !is.null(shift) || isTRUE(g$local_time) || isTRUE(out) || !is.null(blanked)
+  need(!decided || (.one_text(g$reason)),
+       "give the reason for ", paste(intersect(c("shift_hours", "local_time", "leave_out"), names(g)),
+                                     collapse = " and "))
+  list(problems = problems, shift_hours = if (.one_number(shift)) shift else 0,
+       local_time = isTRUE(g$local_time), dropped = isTRUE(out), blanked = blanked,
+       reason = if (decided && .one_text(g$reason)) g$reason else NA_character_)
+}
+
 # The gauges as a data frame, one row each. A gauge may be a WISKI ID alone.
 .inception_gauges <- function(x) {
   if (!length(x)) return(list(table = NULL, problems = character(0)))
   problems <- character(0)
-  known <- c("id", "name", "type", "saar", "elevation", "file", "x", "y")
+  known <- c("id", "name", "type", "saar", "elevation", "file", "x", "y", "shift_hours",
+             "local_time", "leave_out", "reason")
+  decided <- lapply(as.list(x), .inception_decision)
+  problems <- unlist(lapply(decided, `[[`, "problems"))
   rows <- lapply(as.list(x), function(g) {
     if (!is.list(g)) g <- list(id = g)
     odd <- setdiff(names(g), known)
@@ -309,6 +364,11 @@
                y = number(g$y))
   })
   out <- do.call(rbind, rows)
+  for (key in c("shift_hours", "local_time", "dropped", "reason")) {
+    out[[key]] <- unlist(lapply(decided, `[[`, key))
+  }
+  out$blanked <- lapply(decided, `[[`, "blanked")
+  if (all(out$dropped)) problems <- c(problems, "leave_out leaves no rain gauge at all")
   for (key in c("id", "name")) {
     if (anyDuplicated(stats::na.omit(out[[key]]))) {
       problems <- c(problems, paste0("two of rain_gauges have the same ", key))

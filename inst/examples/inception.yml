@@ -60,11 +60,18 @@ river:
 #   elevation  its height, m above datum
 #   file       a CSV of its rain, mm per step, to read instead of the API; give x and y too,
 #              its easting and northing
+# and, once the report has shown you what is wrong with it, each with a reason:
+#   shift_hours  move its record by so many hours: -3 for a clock 3 hours late
+#   local_time   true for a logger that keeps summer time, to put it in GMT
+#   leave_out    true to leave the gauge out, or the spells to leave out, each the first day and the
+#                last: [["2011-09-28", "2012-01-02"]]
+#   reason       why, in a few words. The report prints it
 rain:
   rain_gauges: []
   # rain_gauges:
   #   - {id: "000003", name: Hill Farm, saar: 1010, elevation: 145}
   #   - {id: "000004"}
+  #   - {id: "000005", shift_hours: -3, reason: Logger clock 3 hours late}
 
 # ---- 2. What you have --------------------------------------------------------------------
 

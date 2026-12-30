@@ -207,11 +207,14 @@
        blocks = c(list(.show(shown, source)), charts))
 }
 
-# The rain gauges, one after another. `daily` is .inception_daily()'s result.
-.rain_profiles <- function(gauges, rain, daily, s) {
+# The rain gauges, one after another, as they were recorded. `checks` is .check_gauges()'s result.
+.rain_profiles <- function(gauges, rain, checks, s) {
+  daily <- if (!is.null(rain$rain)) {
+    .inception_daily(list(rain = rain$recorded, time = rain$time, step = rain$step))
+  }
   lapply(seq_len(nrow(gauges)), function(k) {
     g <- as.list(gauges[k, ])
-    read <- g$name %in% colnames(rain$rain)
+    read <- g$name %in% colnames(rain$recorded)
     coverage <- if (read) rain$coverage[rain$coverage$station == g$name, ]
     gaps <- if (read && NROW(rain$gaps[[g$name]])) {
       cbind(station = g$name, record = "rainfall", rain$gaps[[g$name]])
@@ -230,8 +233,9 @@
            .details(Name = g$name, "WISKI ID" = g$id, Type = g$type, Easting = g$x,
                     Northing = g$y, "Elevation (m AOD)" = g$elevation, "SAAR (mm)" = g$saar)),
       .record_blocks(coverage, gaps),
-      list(chart,
-           reach.utils::report_prompt(
+      list(chart),
+      .checks_blocks(g, checks, rain$decisions[rain$decisions$gauge == g$name, ]),
+      list(reach.utils::report_prompt(
              "Give what Hydrometry and Telemetry say of the gauge, the comments in WISKI, and what",
              "the charts show."),
            reach.utils::report_prompt(

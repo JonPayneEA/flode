@@ -41,20 +41,24 @@
   c(reach.utils::report_table(table, caption), list(to_fill = TRUE))
 }
 
-.section_summary <- function(flags, left_out, s, period) {
+# `records` is .section_records()'s blocks and `said` the flags its table gives already.
+.section_summary <- function(flags, left_out, s, period, records = NULL, said = character(0)) {
   years <- reach.utils::water_year_label(unique(c(s$from_year, s$to_year)))
   c(
     list(.h2("Executive summary"),
          reach.utils::in_summary(reach.utils::report_text(paste0(
            "Water years ", paste(years, collapse = " to "), ", each from 09:00 GMT on 1 October. ",
            if (!period$finished) "The last is still running. ",
-           "Times are in GMT."))),
-         .prompt("Keep this section to a page. Write it last."),
+           "Times are in GMT.")))),
+    records,
+    list(.prompt("Keep this section to a page. Write it last."),
          .h3("Data quality and availability"),
          .prompt("Sum up which gauges can be used and for what, and say what became of each thing",
                  "the checks flagged.")),
-    if (length(flags)) {
-      lapply(flags, function(f) reach.utils::in_summary(reach.utils::report_alert(f, FALSE)))
+    if (length(flags) && all(flags %in% said)) {
+      list(reach.utils::report_text("Everything the checks flagged is in the table above."))
+    } else if (length(flags)) {
+      lapply(setdiff(flags, said), function(f) reach.utils::in_summary(reach.utils::report_alert(f, FALSE)))
     } else {
       list(reach.utils::in_summary(reach.utils::report_alert("Nothing was flagged.", TRUE)))
     },
@@ -168,7 +172,9 @@
     }
     graphics::points(xy$x / 1000, xy$y / 1000, pch = ifelse(river, 17, 19), cex = 1.4,
                      col = ifelse(river, colours[["alternative"]], colours[["simulated"]]))
-    graphics::text(xy$x / 1000, xy$y / 1000, xy$name, pos = 3, cex = 0.8, col = colours[["ink"]])
+    if (nrow(xy)) {
+      graphics::text(xy$x / 1000, xy$y / 1000, xy$name, pos = 3, cex = 0.8, col = colours[["ink"]])
+    }
     here <- c(!is.null(boundary), length(own) > 0L, any(river), any(!river))
     reach.viz::flood_key(c("Catchment", "Catchment to a river gauge", "River gauge", "Rain gauge")[here],
                          col = colours[c("ink", "alternative", "alternative", "simulated")][here],

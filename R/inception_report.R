@@ -62,6 +62,19 @@
 #' rating more than 5% from the one in use at a threshold or the highest level; and a limb whose
 #' gaugings, three or more, sit more than 5% to one side of it.
 #'
+#' **Each rain gauge is checked against the others** and against the river. Its clock is tried up to 6
+#' hours either way ([reach.forcing::clock_check()]); its wet and dry days are compared with the
+#' others' ([reach.forcing::daily_agreement()]); its monthly rain is looked at for a lasting step,
+#' given 10 years ([reach.forcing::ratio_checks()]); and its rain is set against the rises in flow
+#' ([reach.forcing::gauge_response()]). The report opens with every record and a suggestion: fix
+#' first, check first or usable. Usable means that the checks found nothing.
+#'
+#' **Your decisions.** A rain gauge in `inception.yml` may have `shift_hours`, to move its record;
+#' `local_time: true`, for a logger that keeps summer time; and `leave_out`, `true` or a list of
+#' spells. Each needs a `reason`, which the report prints. They are made before the gauges are
+#' weighted, so all that follows uses them, the files for PDM included. The report shows the
+#' catchment rain before and after. Without them nothing is changed.
+#'
 #' **Crossings.** Times at or above a threshold that are a day or more apart count as separate
 #' crossings, over the years the report covers.
 #'
@@ -95,7 +108,9 @@
 #' restricted. The report shows some of what they hold, so share it as you would share them.
 #'
 #' @param folder A catchment's folder holding `inception.yml`.
-#' @return A `flode_inception` list, invisibly: `coverage`, `gaps`, `crossings`, `descriptors`,
+#' @return A `flode_inception` list, invisibly: `records` (every record, with what the checks suggest
+#'   and why), `checks` (each rain gauge's, as recorded and as used), `decisions`, `rain_change` (the
+#'   catchment rain before and after them), `gauge_response`, `coverage`, `gaps`, `crossings`, `descriptors`,
 #'   `annual_rain`, `weights` (a [reach.basin::FlodeGaugeWeights], or `NULL`), `catchment_rain` (a
 #'   data frame of `time` and `rain_mm`), `river_weights` and `river_rain` (the same for each river
 #'   gauge with a boundary of its own: a table, and a list by gauge), `limb_joins`,
@@ -132,7 +147,7 @@ inception_report <- function(folder) {
                    spans = s$spans)
   message("Reading the rain gauges")
   gauges <- s$rain_gauges
-  rain <- if (!is.null(gauges)) .inception_rain(gauges, period, cache, s$spans)
+  rain <- if (!is.null(gauges)) .decide_rain(.inception_rain(gauges, period, cache, s$spans))
   boundary <- if (!is.null(s$boundary_file)) reach.forcing::read_boundary(s$boundary_file)
   rivers <- lapply(rivers, .with_boundary)
   # One river gauge's catchment is the whole catchment, unless another is given.
@@ -149,8 +164,13 @@ inception_report <- function(folder) {
   if (!is.null(grid)) {
     gauges$saar <- .saar_of_gauges(gauges, grid)
     rain$gauges$saar <- gauges$saar[match(rain$gauges$name, gauges$name)]
+    if (!is.null(rain$read)) {
+      rain$read$saar <- gauges$saar[match(rain$read$name, gauges$name)]
+    }
   }
 
+  message("Checking the rain gauges")
+  checks <- .check_gauges(rain)
   message("Writing the report")
   events <- .inception_events(s)
   profiles <- lapply(rivers, .river_profile, events = events, s = s, period = period)
@@ -163,15 +183,28 @@ inception_report <- function(folder) {
   parts$river_radar <- .part_river_radar(rivers, rain, own$rain, catchment, s, period,
                                          headed = !is.null(parts$radar$table))
   parts$evaporation <- .part_evaporation(rivers, own$rain, catchment, rain$step, s, period)
-  parts$polygons <- .part_polygons(gauges, rivers, boundary, whole, s)
-  daily <- .inception_daily(rain)
-  rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, daily, s)
+  used <- if (is.null(rain$rain)) gauges else gauges[!gauges$dropped, ]
+  parts$polygons <- .part_polygons(used, rivers, boundary, whole, s)
+  parts$response <- .part_response(rivers, rain, checks)
+  rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, checks, s)
   only <- length(rivers) == 1L
   ratings <- lapply(rivers, .part_rating, s = s, only = only)
   models <- lapply(s$models, .part_model, rivers = rivers, s = s, period = period)
+  gaps <- .rain_gaps(rain, s)
+  found <- rbind(gaps$findings, parts$rain$findings,
+                 do.call(rbind, lapply(unname(checks$used), `[[`, "findings")),
+                 parts$response$findings, .finding(character(0), character(0), character(0),
+                                                   character(0)))
+  weights <- parts$weights$weights
+  records <- .records_table(rivers, profiles, ratings, found, rain, gauges, weights)
+  change <- if (NROW(rain$decisions)) {
+    .rain_compared(rain$time, .recorded_rain(rain, boundary, s, grid)$rain_mm, catchment$rain_mm)
+  }
   coverage <- rbind(.bind(profiles, "coverage"), rain$coverage)
   rownames(coverage) <- NULL
   tables <- list(
+    records = records, rain_gauge_checks = .all_checks(checks), gauge_response = parts$response$table,
+    decisions = rain$decisions, rain_before_and_after = change,
     coverage = coverage, gaps = rbind(.bind(profiles, "gaps"), .bind(rain_profiles, "gaps")),
     threshold_crossings = .bind(profiles, "crossings"),
     descriptors = .bind(profiles, "descriptors"), annual_rain = parts$rain$annual,
@@ -185,16 +218,18 @@ inception_report <- function(folder) {
     largest_events = .bind(profiles, "events"))
   exported <- .inception_exports(rivers, catchment, own$rain, parts$evaporation$files, events, s)
 
-  found <- c(profiles, list(.rain_gaps(rain, s), exported[c("flags", "left_out")]), unname(parts), ratings,
-             models)
-  flags <- as.character(unlist(lapply(found, `[[`, "flags"), use.names = FALSE))
-  left_out <- unlist(lapply(found, `[[`, "left_out"))
+  each <- c(profiles, list(gaps, exported[c("flags", "left_out")]), unname(parts), ratings, models)
+  # A finding that a part has already flagged is not said twice.
+  flags <- as.character(unlist(lapply(each, `[[`, "flags"), use.names = FALSE))
+  flags <- unique(c(flags, found$text))
+  left_out <- unlist(lapply(each, `[[`, "left_out"))
   title <- paste("Inception report:", gsub("_", " ", name))
   # What has been written can itself be flagged, so the report is put together again if it is.
   assemble <- function(flags) {
     sections <- list(
       list(reach.utils::report_heading(title, 1L)),
-      .section_summary(flags, left_out, s, period),
+      .section_summary(flags, left_out, s, period, .section_records(records, found, rain, change),
+                       c(unlist(lapply(c(profiles, ratings), `[[`, "flags")), found$text)),
       .section_introduction(),
       .section_catchment(rivers, gauges, boundary, whole),
       .section_network(rivers, gauges, coverage),
@@ -202,7 +237,7 @@ inception_report <- function(folder) {
       .blocks_of(profiles),
       if (!is.null(gauges)) list(.h3("Rain gauges")),
       .blocks_of(rain_profiles),
-      parts$rain$blocks, parts$weights$blocks, own$blocks, parts$polygons$blocks,
+      parts$rain$blocks, parts$response$blocks, parts$weights$blocks, own$blocks, parts$polygons$blocks,
       parts$radar$blocks,
       parts$river_radar$blocks, parts$evaporation$blocks,
       .section_models(models, s$models),
@@ -226,7 +261,8 @@ inception_report <- function(folder) {
   draft <- .inception_draft(blocks, title, s)
 
   out <- structure(
-    list(coverage = coverage, gaps = tables$gaps, crossings = tables$threshold_crossings,
+    list(records = records, checks = checks, decisions = rain$decisions, rain_change = change,
+         gauge_response = parts$response$table, coverage = coverage, gaps = tables$gaps, crossings = tables$threshold_crossings,
          descriptors = tables$descriptors, annual_rain = tables$annual_rain,
          weights = parts$weights$weights, catchment_rain = catchment,
          river_weights = own$table, river_rain = own$rain,
@@ -344,13 +380,16 @@ print.flode_inception <- function(x, ...) {
 # What the rain gauges' records lack.
 .rain_gaps <- function(rain, s) {
   if (is.null(rain)) return(NULL)
-  flags <- .coverage_flags(rain$coverage, s)
-  below <- rain$below[rain$below > 0]
+  in_use <- rain$coverage[rain$coverage$station %in% colnames(rain$rain), ]
+  low <- in_use$station[in_use$readings_pct < 100 * s$min_coverage]
+  flags <- .coverage_flags(in_use, s)
+  below <- rain$below[rain$below > 0 & names(rain$below) %in% colnames(rain$rain)]
   if (length(below)) {
     flags <- c(flags, sprintf("%s has %d rain readings below zero, taken as missing.",
                               names(below), as.integer(below)))
   }
-  list(flags = flags, left_out = if (length(rain$missing)) {
+  list(flags = flags, findings = if (length(flags)) .finding(c(low, names(below)), "check", flags),
+       left_out = if (length(rain$missing)) {
     stats::setNames(rain$missing, paste("Rain gauge", names(rain$missing)))
   })
 }
@@ -380,10 +419,13 @@ print.flode_inception <- function(x, ...) {
             100 * s$min_coverage)
   }
   daily <- .inception_daily(rain)
-  flags <- c(flags, .inception_dry_flags(daily))
+  dry <- .inception_dry_runs(daily)
+  findings <- rbind(if (length(none)) .finding(none, "check", flags),
+                    if (NROW(dry)) .finding(dry$gauge, "check", .dry_said(dry)))
+  flags <- findings$text
   double <- if (ncol(rain$rain) > 1L) .inception_double_mass(daily, rain$gauges$name)
   list(
-    annual = annual, flags = flags,
+    annual = annual, flags = flags, findings = findings,
     left_out = if (is.null(double)) c("Double mass" = "it needs two rain gauges or more"),
     blocks = c(
       list(.h3("The rain gauges compared"),
@@ -416,24 +458,27 @@ print.flode_inception <- function(x, ...) {
                                   to_year = s$to_year)
 }
 
-# A gauge that recorded nothing for a run of days while the others averaged `least_mm` or more. A
-# day with readings missing ends the run.
-.inception_dry_flags <- function(daily, least_mm = 50) {
+# The runs of days for which a gauge recorded nothing while the others averaged `least_mm` or more: a
+# row each. A day with readings missing ends the run.
+.inception_dry_runs <- function(daily, least_mm = 50) {
   gauges <- colnames(daily$rain)
   if (length(gauges) < 2L) return(NULL)
-  as_said <- function(d) paste(as.integer(format(d, "%d")), format(d, "%B %Y"))
-  unlist(lapply(gauges, function(g) {
+  do.call(rbind, lapply(gauges, function(g) {
     dry <- daily$rain[, g] %in% 0
     others <- rowMeans(daily$rain[, gauges != g, drop = FALSE], na.rm = TRUE)
     others[!is.finite(others)] <- 0
     run <- cumsum(c(TRUE, dry[-1] != dry[-length(dry)]))
     missed <- tapply(ifelse(dry, others, 0), run, sum)
-    vapply(names(missed)[missed >= least_mm], function(r) {
+    do.call(rbind, lapply(names(missed)[missed >= least_mm], function(r) {
       days <- daily$day[run == as.integer(r)]
-      sprintf("%s recorded no rain from %s to %s, while the others averaged %.0f mm.", g,
-              as_said(days[1]), as_said(days[length(days)]), missed[[r]])
-    }, character(1), USE.NAMES = FALSE)
+      data.frame(gauge = g, from = days[1], to = days[length(days)], missed_mm = missed[[r]])
+    }))
   }))
+}
+
+.dry_said <- function(dry) {
+  sprintf("%s recorded no rain from %s to %s, while the others averaged %.0f mm.", dry$gauge,
+          vapply(dry$from, .day_said, ""), vapply(dry$to, .day_said, ""), dry$missed_mm)
 }
 
 # Each gauge's daily rain against the mean of the others, headed with `titles`.
