@@ -26,7 +26,8 @@ year), \code{behaviour} (a row for each river gauge: response, baseflow, flow du
 and what \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}} flagged), \code{annual_floods}, \code{flood_frequency},
 \code{rating_changes}, \code{gauging_checks}, \code{approach} (the drafted approach: \code{table}, \code{windows}, and what
 \code{\link[=use_inception]{use_inception()}} hands over),
-\code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
+\code{model_scores}, \code{model_peaks} (with the grade of each), \code{model_grades} (the share of each model's peaks
+that meet the performance standards), \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
 web page, your words and the Word draft). Anything not worked out is \code{NULL}.
 }

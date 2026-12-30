@@ -16,7 +16,7 @@
        saar_dataset = "HadUK_1991_2020", hypsometric_file = NULL, ratings_file = NULL,
        performance_file = NULL, performance_events = 10, event_hours = 72, radar_file = NULL,
        radar_id = NULL, evaporation_file = NULL, evaporation_id = NULL,
-       models = NULL, match_hours = 12, volume_hours = 36,
+       models = NULL, performance_standards = NULL, match_hours = 12, volume_hours = 36,
        data_folder = "data", output_folder = "inception", min_coverage = 0.9, pdm_files = TRUE,
        pdm_from = NULL, pdm_to = NULL, pdm_fill = FALSE,
        word_draft = FALSE, word_template = NULL)
@@ -73,6 +73,9 @@
   s$river_gauges <- rivers$gauges
   models <- .inception_models(s$models, vapply(rivers$gauges, `[[`, "", "id"), in_data)
   problems <- c(problems, models$problems)
+  standards <- .inception_standards(s$performance_standards)
+  problems <- c(problems, standards$problem)
+  s$performance_standards <- standards$standards
   s$models <- models$models
   s$rain_gauges <- gauges$table
   for (key in c("boundary_file", "saar_file", "hypsometric_file", "ratings_file", "performance_file",
@@ -214,6 +217,40 @@
   list(gauges = gauges, problems = unique(problems))
 }
 
+# The performance standards with the settings' changes, or what is wrong with those.
+.inception_standards <- function(x) {
+  known <- names(formals(reach.validate::performance_standards))
+  odd <- setdiff(names(x), known)
+  if (length(odd) || (length(x) && is.null(names(x)))) {
+    return(list(problem = paste("performance_standards takes only", toString(known))))
+  }
+  tryCatch(list(standards = do.call(reach.validate::performance_standards, lapply(x, unlist))),
+           error = function(e) list(problem = conditionMessage(e)))
+}
+
+# Periods to leave out of a model's scores, as a data frame of from, to and reason, or NULL. A date
+# with no time takes in the whole day.
+.inception_excluded <- function(x) {
+  if (!length(x)) return(list())
+  wrong <- list(problem = paste("each period of exclude needs from, to and reason, such as",
+                                "{from: \"2015-12-05\", to: \"2015-12-07\", reason: snowmelt}"))
+  if (!is.list(x) || !is.null(names(x))) return(wrong)
+  read <- function(v, end) {
+    day <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", v)
+    time <- as.POSIXct(if (day) paste(v, "00:00") else v, format = "%Y-%m-%d %H:%M", tz = "UTC")
+    if (day && end) time + 86399 else time
+  }
+  rows <- lapply(x, function(p) {
+    if (!is.list(p) || !setequal(names(p), c("from", "to", "reason")) ||
+          any(lengths(p) != 1L)) return(NULL)
+    d <- data.frame(from = read(as.character(p$from), FALSE), to = read(as.character(p$to), TRUE),
+                    reason = as.character(p$reason))
+    if (!anyNA(d) && d$from <= d$to && nzchar(d$reason)) d
+  })
+  if (any(vapply(rows, is.null, TRUE))) return(wrong)
+  list(table = do.call(rbind, rows))
+}
+
 # The models in use, as a list with one entry each: words not given are NA, files not given NULL.
 .inception_models <- function(x, gauges, folder) {
   problems <- character(0)
@@ -222,7 +259,7 @@
   files <- c("flow_file", "level_file")
   models <- lapply(as.list(x), function(m) {
     if (!is.list(m)) m <- list(name = m)
-    odd <- setdiff(names(m), c("name", words, files))
+    odd <- setdiff(names(m), c("name", words, files, "exclude"))
     if (length(odd)) say("models does not know: ", paste(odd, collapse = ", "))
     if (!.one_text(m$name)) {
       say("each of models needs a name")
@@ -249,6 +286,9 @@
     if (!is.na(out$score_from) && is.na(as.Date(out$score_from, format = "%Y-%m-%d"))) {
       say(who, "score_from must be a date such as \"2015-10-01\"")
     }
+    left_out <- .inception_excluded(m$exclude)
+    if (!is.null(left_out$problem)) say(who, left_out$problem)
+    out$exclude <- left_out$table
     out
   })
   models <- Filter(Negate(is.null), models)

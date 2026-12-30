@@ -107,6 +107,8 @@ performance:
 #   flow_file, level_file   a CSV of the flow, m3/s, or level, m, it simulated: a time and a value
 #                           column. It is scored against the gauge
 #   score_from              score from this date on, such as "2015-10-01", to pass over a warm-up
+#   exclude                 periods to leave out, for bad data or what the model lacks, with why:
+#                           [{from: "2010-12-01", to: "2011-01-15", reason: snowmelt}]
 in_use:
   models: []
   # models:
@@ -114,6 +116,16 @@ in_use:
   #     type: PDM
   #     gauge: "000001_FW"
   #     flow_file: bridge_pdm.csv
+  # The performance standards the peaks are graded against, if the project has agreed its own. Give
+  # only what differs: the largest error for Very High, High, Moderate and Low, and the share of
+  # peaks that should be Moderate or better.
+  performance_standards: null
+  # performance_standards:
+  #   level_mm: [100, 200, 300, 400]
+  #   timing_min: [15, 30, 45, 60]
+  #   flow_pct: [10, 20, 30, 40]
+  #   volume_pct: [10, 20, 30, 40]
+  #   share_pct: 80
 
 # ---- 3. Rarely changed -------------------------------------------------------------------
 
