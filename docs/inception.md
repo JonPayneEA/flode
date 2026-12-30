@@ -38,9 +38,38 @@ My_River/
 Name a file with its folder, such as `radar_file: hyrad/radar.csv`. Files straight in `data` work too. A
 CSV exported from WISKI is read as it is, with its lines of station details.
 
+## Can it be modelled?
+
+The report opens with a short verdict and five answers for each river gauge: whether rain, flow and
+evaporation agree, how fast the river responds, how much of it is baseflow, how many floods there are, and
+how far up the rating is gauged. The verdict only sums up what the checks found. The decision is yours.
+
+**The water balance** needs flow, rain, `evaporation_file` and an area. The area is the gauge's own boundary's,
+or AREA in its descriptors, or, for an only gauge, the whole catchment's. Each water year needs 90% of its
+hours. The flow is set against the range Fu's curve allows for that much rain and evaporation, and a gap is
+flagged with what could be behind it. Three things to know:
+
+- Chalk that loses water underground shows a gap, and rightly. So does a wrong area.
+- The rain is a suspect only as far as leaving out one gauge moves it. If every gauge is high on the fells
+  they all read too wet for the catchment, and only a SAAR adjustment puts that right. The report says when
+  there is none.
+- A balance that closes can still hide a loss of a tenth of the flow.
+
+**How the catchment behaves** needs hourly rain and flow, or finer. A gap in the flow is bridged by a straight
+line, and events that fall in one are left out. The recessions are October to March's where those settle the
+slope, and all of them where not. Where neither does, the report says so and gives no slope.
+
+Tried on eight rivers in eight parts of England, 2021 to 2024, with real rain and flow, plain averages of
+the six nearest gauges and made-up evaporation of 560 mm a year. As they stood, three closed and five did
+not. One of those is on chalk and one has its rain gauges on high ground. The other three were 3 to 8% of
+the rain adrift, which the made-up evaporation could explain. So take a small gap as a prompt to look,
+and try it with real evaporation. Of the four that were not short of flow already, all four were found
+short once the flow was cut to 0.6 of itself, and again once the area was raised by half. Blanking 60
+days of flow moved no response time by more than an hour.
+
 ## Which records can be used
 
-The report opens with every record, what the checks suggest and why:
+Next comes every record, what the checks suggest and why:
 
 | Suggestion | Meaning |
 |---|---|
@@ -124,7 +153,7 @@ name it in `word_template`.
 
 | Section | Filled in | Left to write |
 |---|---|---|
-| Executive summary | Which records can be used, what the checks flagged, and what is left out | The rest |
+| Executive summary | Can it be modelled, which records can be used, what the checks flagged, and what is left out | The rest |
 | Introduction | | All of it |
 | Catchment overview | A map of the gauges and boundary, its area, the target areas named with the thresholds | The rivers, flood history, earlier studies |
 | Gauge network | A table of the gauges, and how full each record is | Gauges not used |
@@ -133,6 +162,8 @@ name it in `word_template`.
 | Rain gauges compared | Which gauge the river answers to, cumulative rain, average annual rain, double mass, weights for the sub-basin and for each river gauge | |
 | Radar against the gauges | Rain from a HYRAD export against the weighted gauges, by water year and double mass, for the sub-basin and for each river gauge | |
 | Potential evaporation | From a HYRAD export, by water year beside the rain, and written for PDM | |
+| Water balance | Rain, flow and evaporation by water year, against what is possible, with what could be behind a gap | Say whether to trust it |
+| How the catchment behaves | Response time, baseflow, flow duration, how the flow falls in dry weather | Say what it means for the model |
 | Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |
 | Rating review | The rating in use and the one in WISKI, with spot gaugings and thresholds, whether the limbs meet, rated against archived flow | How each was developed, hydraulics, water balance |
 | Proposed approach | The gauges, in tables to fill in | The rest |

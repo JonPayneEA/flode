@@ -99,7 +99,9 @@
                   gone = "Not read", out = "Left out")
 
 # Every record with what the checks suggest and why, the worst first and then by weight.
-.records_table <- function(rivers, profiles, ratings, found, rain, gauges, weights) {
+# `balance` is each river gauge's, by name.
+.records_table <- function(rivers, profiles, ratings, found, rain, gauges, weights,
+                           balance = list()) {
   river <- do.call(rbind, lapply(seq_along(rivers), function(k) {
     name <- rivers[[k]]$name
     why <- c(profiles[[k]]$flags, ratings[[k]]$flags, found$text[found$gauge == name])
@@ -112,10 +114,16 @@
                  "No flow or level could be read."
                } else if (length(why)) {
                  paste(.capital(why), collapse = " ")
-               } else if (is.null(ratings[[k]]$joins)) {
-                 "No fault found, but only how full it is was checked."
                } else {
-                 "No fault found in how full it is or in its rating."
+                 checked <- c("how full it is", if (!is.null(ratings[[k]]$joins)) "its rating",
+                              if (isTRUE(balance[[name]]$diagnosis$gap$kind == "closes")) {
+                                "its water balance"
+                              })
+                 if (length(checked) == 1L) {
+                   "No fault found, but only how full it is was checked."
+                 } else {
+                   paste0("No fault found in ", .and(checked), ".")
+                 }
                })
   }))
   in_use <- if (is.null(gauges)) 0L else sum(!gauges$dropped & !gauges$name %in% names(rain$missing))

@@ -51,6 +51,8 @@
        differences = more[[1L]]$table, gauged = more[[2L]]$table,
        flags = c(flags, unlist(lapply(more, `[[`, "flags"))),
        left_out = c(left_out, more[[3L]]$left_out),
+       top_stage = if (!is.null(gaugings)) max(gaugings$stage_m),
+       top_flow = if (!is.null(gaugings)) max(gaugings$discharge_cms),
        blocks = c(blocks, .blocks_of(more)))
 }
 
