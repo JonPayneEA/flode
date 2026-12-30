@@ -29,7 +29,8 @@
   blocks <- c(blocks, scored$blocks, list(
     .prompt("Give its scores from performance testing, the forecast improvement records and what",
             "the duty officers say.")))
-  c(list(blocks = blocks), scored[c("left_out", "scores", "peaks", "grades", "flags")])
+  c(list(blocks = blocks), scored[c("left_out", "scores", "peaks", "grades", "crossings", "crossing_grades",
+                                   "flags")])
 }
 
 .model_scores <- function(m, gauge, s, period) {
@@ -76,15 +77,70 @@
     step <- stats::median(as.numeric(diff(pairs$time), units = "mins"))
     blocks <- c(blocks, .grade_blocks(peaks, grades, record, standards, step))
   }
+  crossed <- .model_crossings(m, gauge$thresholds, record, pairs, s)
+  blocks <- c(blocks, crossed$blocks)
   short <- grades[!grades$meets, ]
   list(scores = scores, peaks = peaks, blocks = blocks,
        grades = if (nrow(grades)) cbind(model = m$name, grades),
-       flags = if (nrow(short)) {
+       crossings = crossed$crossings, crossing_grades = crossed$grades,
+       flags = c(if (nrow(short)) {
          sprintf("%s is short of the performance standards: %s, against %g%%.", m$name,
                  paste(sprintf("%s of %d peaks Moderate or better for %s",
                                paste0(round(short$moderate_or_better_pct), "%"), short$events,
                                short$measure), collapse = "; "), standards$share_pct)
-       })
+       }, crossed$flag))
+}
+
+# The time the model crosses each of its gauge's thresholds in this record, against the gauge's.
+.model_crossings <- function(m, thresholds, record, pairs, s) {
+  mine <- if (!is.null(thresholds)) thresholds[thresholds$record == record, ]
+  if (!NROW(mine)) {
+    return(list(blocks = list(reach.utils::report_note(sprintf(paste(
+      "Threshold crossings are not graded: the model gives %s, and the gauge has no threshold in",
+      "%s."), record, record)))))
+  }
+  standards <- s$performance_standards
+  each <- reach.validate::grade_crossings(
+    reach.validate::compare_crossings(pairs$time, pairs$obs, pairs$sim,
+                                      stats::setNames(mine$value, mine$name),
+                                      window_h = s$match_hours), standards, m$exclude)
+  grades <- reach.validate::crossing_summary(each, standards)
+  if (!nrow(grades)) {
+    return(list(blocks = list(reach.utils::report_note(
+      "Neither the river nor the model crossed a threshold in this record."))))
+  }
+  when <- function(t) ifelse(is.na(t), NA, format(t, "%Y-%m-%d %H:%M", tz = "UTC"))
+  shown <- data.frame(threshold = each$threshold,
+                      gauge = ifelse(each$outcome %in% "false alarm", NA, when(each$time)),
+                      model = when(each$sim_time), late_by_minutes = round(60 * each$timing_h),
+                      grade = as.character(each$timing_grade), outcome = each$outcome,
+                      left_out = each$excluded)
+  if (all(is.na(shown$left_out))) shown$left_out <- NULL
+  table <- grades
+  table$moderate_or_better_pct <- round(table$moderate_or_better_pct)
+  table$meets <- ifelse(table$meets, "yes", "no")
+  short <- grades[grades$meets %in% FALSE, ]
+  id <- .file_id(m$name)
+  list(
+    crossings = cbind(model = m$name, each), grades = cbind(model = m$name, grades),
+    flag = if (nrow(short)) {
+      sprintf("%s is short of the performance standards for when it crosses thresholds: %s, against %g%%.",
+              m$name, paste(sprintf("%s of %d at %s Moderate or better",
+                                    paste0(round(short$moderate_or_better_pct), "%"), short$events,
+                                    short$threshold), collapse = "; "), standards$share_pct)
+    },
+    blocks = list(
+      .show(table, paste0("When it crosses each threshold: the target is ", standards$share_pct,
+                          "% Moderate or better")),
+      .show(utils::head(shown, 30L), if (nrow(shown) > 30L) {
+        "The first 30 crossings; the CSV has them all"
+      } else {
+        "Each crossing"
+      }),
+      reach.utils::report_note(
+        "Only the time of a rise to the threshold is graded, found between readings by a straight",
+        "line. One the model missed, or was already above, is Very Low. A false alarm has no grade:",
+        "the river was below the threshold for", s$match_hours, "hours either side.")))
 }
 
 .measure_words <- function(measure, record) {

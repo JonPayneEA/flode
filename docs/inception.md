@@ -325,9 +325,15 @@ Each peak is graded against the performance standards, for its size, its time an
 
 The report gives the share of peaks that are Moderate or better, and flags a model with under 80%.
 That stops nothing. It looks at the highest `performance_events` peaks, so with 10 of them one peak is
-10%. On hourly data a peak one step out is already Low for time, and the report says so. The time graded
-is the peak's, not that of a threshold crossing. If a project has agreed other limits, put them in
-`performance_standards`, and the report says which were changed.
+10%. On hourly data a peak one step out is already Low for time, and the report says so. If a
+project has agreed other limits, put them in `performance_standards`, and the report says which were
+changed.
+
+The time at which the model crosses each of its gauge's `thresholds` is graded by the same limits for
+timing, against the time the river did. Both times are found between readings by a straight line, so
+hourly data are not a whole step out. A crossing the model missed is Very Low. False alarms are counted and
+not graded. A model that gives flow needs its gauge's thresholds as flows, and one that gives level needs
+them as levels.
 
 `run_catchment()` grades the new PDM the same way in `5_diagnostics`, for the calibration and the
 validation years apart.

@@ -461,6 +461,36 @@ test_that("a model's peaks are graded, and a period left out is not", {
                "exclude needs from, to and reason")
 })
 
+test_that("a model's threshold crossings are graded, and only in its own record", {
+  # Both rise from 1 to 11 in an hour, so are at 6 half way. The model is right on the first flood
+  # and 2 hours late on the second, and has one of its own.
+  flow <- sim <- rep(1, 8760)
+  for (k in c(2000, 5000)) flow[k + 0:2] <- 11
+  for (k in c(2000, 5002, 7000)) sim[k + 0:2] <- 11
+  level <- rep(0.5, 8760)
+  thresholds <- list(list(name = "Warning", flow = 6), list(name = "Alert", level = 0.9))
+  go <- function(thresholds) {
+    folder <- make_catchment(list(models = list(list(name = "BRIDGE_PDM", gauge = "0123",
+                                                     flow_file = "sim.csv"))),
+                             gauge = list(thresholds = thresholds), flow = flow, level = level)
+    data.table::fwrite(data.frame(time = format(hours, "%Y-%m-%d %H:%M:%S"), value = sim),
+                       file.path(folder, "data", "sim.csv"))
+    run(folder)
+  }
+  x <- go(thresholds)
+  expect_identical(x$model_crossings$threshold, rep("Warning", 3))
+  expect_equal(x$model_crossings$timing_h, c(0, 2, NA))
+  expect_identical(as.character(x$model_crossings$timing_grade), c("Very High", "Very Low", NA))
+  expect_equal(x$model_crossing_grades$moderate_or_better_pct, 50)
+  expect_identical(x$model_crossing_grades$false_alarms, 1L)
+  expect_match(x$flags, "crosses thresholds: 50% of 2 at Warning Moderate or better, against 80%",
+               all = FALSE)
+  # A threshold in the other record is no use to this model.
+  x <- go(thresholds[2])
+  expect_null(x$model_crossings)
+  expect_false(any(grepl("crosses thresholds", x$flags)))
+})
+
 test_that("a project's own performance standards are used and named", {
   expect_identical(.inception_standards(NULL)$standards$changed, character(0))
   own <- .inception_standards(list(share_pct = 70, level_mm = list(50, 100, 150, 200)))
@@ -755,9 +785,10 @@ test_that("new_catchment() writes inception.yml, keeps it, and its practice data
   expect_true(file.exists(file))
   expect_silent(x <- run(folder))
   # The blocked funnel, the three-hour clock error and the model's two hours late are all found.
-  expect_length(x$flags, 6)
+  expect_length(x$flags, 7)
   expect_match(x$flags[5], "PRACTICE_PDM is short of .*: 0% of 10 peaks .* for timing, against 80%")
-  expect_identical(x$flags[6], "Hill Farm's clock is 3 hours late.")
+  expect_match(x$flags[6], "PRACTICE_PDM is short of .* crosses thresholds: 0% of 6 at Large flood")
+  expect_identical(x$flags[7], "Hill Farm's clock is 3 hours late.")
   # Two years give floods to calibrate on, and too few to say how rare they are.
   expect_equal(sum(x$floods$use), 106)
   expect_null(x$annual_floods)
