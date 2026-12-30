@@ -22,7 +22,7 @@ test_that("every drawing fits, in blocks the console's font has, and its words a
   # Dark blue and grey could not be read on a dark theme.
   withr::local_options(cli.num_colors = 256L)
   logos <- .flode_logos()
-  expect_length(logos, 11L)
+  expect_length(logos, 13L)
   for (k in seq_along(logos)) {
     art <- .flode_art(k, utf8 = TRUE)
     expect_true(all(cli::ansi_nchar(art, "width") <= 79), label = names(logos)[k])
@@ -87,6 +87,6 @@ test_that("only a package attached before is hidden, and only by a different fun
 test_that("flode_banner() prints what it returns", {
   expect_output(lines <- flode_banner(art = FALSE), "reach.hydro")
   expect_type(lines, "character")
-  expect_error(flode_banner(art = "yes"), "TRUE, FALSE or a number from 1 to 11")
-  expect_error(flode_banner(art = 12), "from 1 to 11")
+  expect_error(flode_banner(art = "yes"), "TRUE, FALSE or a number from 1 to 13")
+  expect_error(flode_banner(art = 14), "from 1 to 13")
 })

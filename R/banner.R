@@ -7,7 +7,7 @@
 # Created: 2026-12-30
 # Tier: 1
 # Inputs: the installed sub-packages and what is attached
-# Modified: 2026-12-30 - eleven solid drawings, as the thin one did not show on a dark theme
+# Modified: 2026-12-30 - thirteen solid drawings, as the thin one did not show on a dark theme
 # Outputs: lines of text
 # Dependencies: cli
 # =============================================================================
@@ -19,11 +19,11 @@
 #' attached package. Useful at the top of a bug report.
 #'
 #' At startup the drawing is for a person at a console. A script or a log gets the versions alone.
-#' There are eleven drawings, and each load shows one of them, picked by the clock and not by R's random
+#' There are thirteen drawings, and each load shows one of them, picked by the clock and not by R's random
 #' numbers. `options(flode.banner = 3)` always shows the third, and `FALSE` none.
 #' `options(flode.quiet = TRUE)` leaves everything out.
 #'
-#' @param art `TRUE` for any of the drawings, a number from 1 to 11 for that one, `FALSE` for none.
+#' @param art `TRUE` for any of the drawings, a number from 1 to 13 for that one, `FALSE` for none.
 #' @return The lines printed, invisibly.
 #' @seealso [flode_versions()], [flode_conflicts()]
 #' @export
@@ -63,7 +63,7 @@ flode_banner <- function(art = TRUE) {
     plain <- c("\u2588" = "#", "\u2580" = "^", "\u2584" = "_", "\u2591" = ":", "\u2592" = "%",
                "\u2550" = "=", "\u2551" = "|", "\u2500" = "-", "\u2502" = "|", "\u251c" = "+",
                "\u2534" = "+", "\u2554" = "+", "\u2557" = "+", "\u255a" = "+", "\u255d" = "+",
-               "\u00b0" = "o")
+               "\u00b0" = "o", "\u00b7" = ".", "\u2514" = "+", "\u252c" = "+")
     for (k in names(plain)) lines <- gsub(k, plain[[k]], lines, fixed = TRUE)
   }
   colours <- list("[{][^}]*[}]" = cli::col_cyan, "@[^@]*@" = cli::col_green,
