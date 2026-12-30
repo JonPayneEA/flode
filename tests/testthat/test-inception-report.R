@@ -68,9 +68,10 @@ test_that("a full set of files gives the answers worked by hand", {
   # Q = h, and the flow is the level.
   expect_equal(x$comparison$Bridge$summary$largest_difference, c(0, 0))
   expect_length(x$flags, 0)
-  # Rain that never varies has no floods to set the gauges against, and no response to find.
-  expect_named(x$left_out, c("Bridge against the rain gauges", "Bridge behaviour",
-                             "Bridge water balance"))
+  # Rain that never varies has no floods to set the gauges against, and no response to find. The
+  # spike checks want 15-minute data, and one year of flow gives no QMED.
+  expect_named(x$left_out, c("Bridge flow checks", "Bridge level checks", "Bridge against the rain gauges", "Bridge behaviour",
+                             "Bridge flood frequency", "Bridge water balance"))
   expect_null(x$draft)
 
   weights <- data.table::fread(file.path(folder, "inception", "tables", "gauge_weights.csv"))
@@ -132,10 +133,13 @@ test_that("sections with nothing to work on are left out, with why", {
                         river_gauges = list(list(id = "0123", flow_file = "flow.csv"))),
                    file.path(folder, "inception.yml"))
   x <- run(folder)
-  expect_identical(x$left_out, c("0123 level" = "none there",
-                                 "Rain" = "no rain_gauges in inception.yml",
-                                 "0123 behaviour" = "no rain", "0123 water balance" = "no rain",
-                                 "0123 rating" = "no ratings_file or rating_limbs"))
+  expect_identical(x$left_out, c(
+    "0123 level" = "none there",
+    "0123 flow checks" = "the spike and drop checks are set for 15-minute data",
+    "Rain" = "no rain_gauges in inception.yml", "0123 behaviour" = "no rain",
+    "0123 flood frequency" = "1 full water year of flow, and it takes 4",
+    "0123 water balance" = "no rain", "0123 rating" = "no ratings_file or rating_limbs",
+    "0123 rating in the record" = "it needs both flow and level"))
   expect_null(x$weights)
   expect_null(x$catchment_rain)
   expect_false(file.exists(file.path(folder, "inception", "pdm", "rainfall.csv")))
@@ -239,7 +243,9 @@ test_that("the WISKI rating and the gaugings are set against the rating in use",
   expect_identical(x$flags, c(
     "Bridge: at 1 m (warning) the WISKI rating gives 10% more flow than the one in use.",
     paste("Bridge: the 3 gaugings on limb 1 of the in-use rating are 10% above it, taking the",
-          "middle one.")))
+          "middle one."),
+    # Flow is the level, which climbs evenly: (1.5^2 - 1.1^2) / (1.5^2 - 0.5^2).
+    "Bridge: 52% of its flow came at levels above the highest gauging."))
   expect_match(paste(readLines(x$report, warn = FALSE), collapse = ""),
                "4 gaugings. The highest is at 1.1 m; the level has reached 1.5 m. 1 more in")
   # An export of other stations is left out, with why, and the rest still runs.
@@ -709,6 +715,11 @@ test_that("new_catchment() writes inception.yml, keeps it, and its practice data
   # The blocked funnel and the three-hour clock error are both found.
   expect_length(x$flags, 5)
   expect_identical(x$flags[5], "Hill Farm's clock is 3 hours late.")
+  # Two years give floods to calibrate on, and too few to say how rare they are.
+  expect_equal(sum(x$floods$use), 106)
+  expect_null(x$annual_floods)
+  expect_match(x$left_out[["Practice Bridge flood frequency"]], "2 full water years")
+  expect_match(x$left_out[["Practice Bridge QMED from its descriptors"]], "BFIHOST19")
   # Blocked from 1 October to 31 December, with some dry days either side.
   expect_match(x$flags[1], "Church Green recorded no rain from .+ September 2011 to .+ January 2012")
   # The gaugings above 0.8 m are of a rating up to 12% above the one in use, as WISKI's is.

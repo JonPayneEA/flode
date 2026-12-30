@@ -51,7 +51,7 @@
   reach.utils::report_image(g$photo, paste("The gauge at", g$name))
 }
 
-.river_profile <- function(g, events, s, period) {
+.river_profile <- function(g, events, s, period, quality = NULL) {
   title <- if (is.na(g$river)) g$name else paste0(g$name, ", ", g$river)
   descriptors <- .profile_descriptors(g)
   records <- .profile_records(g, s)
@@ -71,7 +71,7 @@
       list(reach.utils::report_prompt(
         "Describe the gauge: what it is and how it works, what it was built for, and what upstream",
         "or downstream affects it.")),
-      records$blocks,
+      records$blocks, quality$blocks,
       list(reach.utils::report_prompt(
              "Give the spot flow gaugings: how many, over what years, and the highest."),
            reach.utils::report_prompt(
@@ -208,7 +208,7 @@
 }
 
 # The rain gauges, one after another, as they were recorded. `checks` is .check_gauges()'s result.
-.rain_profiles <- function(gauges, rain, checks, s) {
+.rain_profiles <- function(gauges, rain, checks, s, quality = NULL) {
   daily <- if (!is.null(rain$rain)) {
     .inception_daily(list(rain = rain$recorded, time = rain$time, step = rain$step))
   }
@@ -233,7 +233,7 @@
            .details(Name = g$name, "WISKI ID" = g$id, Type = g$type, Easting = g$x,
                     Northing = g$y, "Elevation (m AOD)" = g$elevation, "SAAR (mm)" = g$saar)),
       .record_blocks(coverage, gaps),
-      list(chart),
+      list(chart), .rain_quality_blocks(quality[[g$name]]),
       .checks_blocks(g, checks, rain$decisions[rain$decisions$gauge == g$name, ]),
       list(reach.utils::report_prompt(
              "Give what Hydrometry and Telemetry say of the gauge, the comments in WISKI, and what",

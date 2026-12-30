@@ -22,6 +22,9 @@ gauge with a boundary of its own: a table, and a list by gauge), \code{limb_join
 \code{river_radar}, \code{evaporation} (a table by area and water year), \code{evaporation_series} (a list by
 area, each a data frame of \code{time} and \code{evaporation_mm}), \code{water_balance} (by river gauge and water
 year), \code{behaviour} (a row for each river gauge: response, baseflow, flow duration and recessions),
+\code{marked} (what the checks marked in each record), \code{floods} (each flood, whether to calibrate on it,
+and what \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}} flagged), \code{annual_floods}, \code{flood_frequency},
+\code{rating_changes}, \code{gauging_checks},
 \code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
 web page, your words and the Word draft). Anything not worked out is \code{NULL}.
@@ -115,6 +118,13 @@ is given. A boundary more than 10\% from the descriptors' AREA is flagged.
 \code{\link[reach.forcing:balance_diagnosis]{reach.forcing::balance_diagnosis()}}, and one that does not close is flagged with what could be
 behind it. Each with hourly rain and flow has its response time, baseflow, flow duration curve and
 recessions.
+
+\strong{Quality, floods and the rating.} 15-minute flow, level and rain go through
+\code{\link[reach.io:promote_to_silver]{reach.io::promote_to_silver()}}, beside the EA's own quality codes. A flood whose peak or rise is
+doubted is set aside by \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}. QMED and how rare each flood is come from
+every year of flow there is: \code{flow_file}'s, or the EA's daily highest flow. The rating behind the
+archive's flow is read back by \code{\link[reach.rate:check_flow_record]{reach.rate::check_flow_record()}}, and the spot gaugings are checked
+by \code{\link[reach.rate:validate_gaugings]{reach.rate::validate_gaugings()}}. Nothing is changed or left out of the PDM files for a flag.
 
 \strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it, made afresh
 each time; any Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,

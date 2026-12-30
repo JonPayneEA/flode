@@ -102,6 +102,13 @@
 #' behind it. Each with hourly rain and flow has its response time, baseflow, flow duration curve and
 #' recessions.
 #'
+#' **Quality, floods and the rating.** 15-minute flow, level and rain go through
+#' [reach.io::promote_to_silver()], beside the EA's own quality codes. A flood whose peak or rise is
+#' doubted is set aside by [reach.forcing::screen_events()]. QMED and how rare each flood is come from
+#' every year of flow there is: `flow_file`'s, or the EA's daily highest flow. The rating behind the
+#' archive's flow is read back by [reach.rate::check_flow_record()], and the spot gaugings are checked
+#' by [reach.rate::validate_gaugings()]. Nothing is changed or left out of the PDM files for a flag.
+#'
 #' **What is left.** `inception/` holds `report.html`, one file with every chart in it, made afresh
 #' each time; any Word drafts; `report.md` and `summary.md`; each table as a CSV in `tables/`; and,
 #' in `pdm/`, each gauge's flow and level, the catchment rain and the evaporation in the layout PDM for PCs reads,
@@ -125,6 +132,9 @@
 #'   `river_radar`, `evaporation` (a table by area and water year), `evaporation_series` (a list by
 #'   area, each a data frame of `time` and `evaporation_mm`), `water_balance` (by river gauge and water
 #'   year), `behaviour` (a row for each river gauge: response, baseflow, flow duration and recessions),
+#'   `marked` (what the checks marked in each record), `floods` (each flood, whether to calibrate on it,
+#'   and what [reach.forcing::screen_events()] flagged), `annual_floods`, `flood_frequency`,
+#'   `rating_changes`, `gauging_checks`,
 #'   `model_scores`, `model_peaks`, `events`, `left_out` (what is left out, each
 #'   with why), `flags`, and `report`, `words` and `draft` (the paths of the
 #'   web page, your words and the Word draft). Anything not worked out is `NULL`.
@@ -180,7 +190,9 @@ inception_report <- function(folder) {
   checks <- .check_gauges(rain)
   message("Writing the report")
   events <- .inception_events(s)
-  profiles <- lapply(rivers, .river_profile, events = events, s = s, period = period)
+  quality <- lapply(rivers, .part_quality)
+  rain_quality <- .rain_quality(rain)
+  profiles <- Map(function(g, q) .river_profile(g, events, s, period, q), rivers, quality)
   parts <- list(rain = .part_rain(rain, s), weights = .part_weights(rain, boundary, s, grid))
   catchment <- .catchment_rain(rain, parts$weights$weights)
   own <- .part_river_rain(rivers, if (!whole) rain, s, grid)
@@ -193,13 +205,15 @@ inception_report <- function(folder) {
   used <- if (is.null(rain$rain)) gauges else gauges[!gauges$dropped, ]
   parts$polygons <- .part_polygons(used, rivers, boundary, whole, s)
   parts$response <- .part_response(rivers, rain, checks)
-  rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, checks, s)
+  rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, checks, s, rain_quality)
   only <- length(rivers) == 1L
   ratings <- lapply(rivers, .part_rating, s = s, only = only)
   hourly <- lapply(rivers, .behaviour_record, own_rain = own$rain, catchment = catchment,
                    evaporation = parts$evaporation$series, step = rain$step, only = only)
-  parts$behaviour <- .part_behaviour(rivers, hourly)
-  parts$balance <- .part_balance(rivers, hourly, lapply(rivers, .area_of, boundary, only),
+  areas <- lapply(rivers, .area_of, boundary, only)
+  parts$behaviour <- .part_behaviour(rivers, hourly, areas)
+  parts$floods <- .part_floods(rivers, hourly, parts$behaviour, quality, ratings, period, cache)
+  parts$balance <- .part_balance(rivers, hourly, areas,
                                  .rain_without_each(rivers, hourly, rain, parts$weights$weights,
                                                     own$table),
                                  ratings, .rain_adjusted(rivers, parts$weights$weights, own$table))
@@ -207,12 +221,14 @@ inception_report <- function(folder) {
   gaps <- .rain_gaps(rain, s)
   found <- rbind(gaps$findings, parts$rain$findings,
                  do.call(rbind, lapply(unname(checks$used), `[[`, "findings")),
-                 parts$response$findings, parts$balance$findings, .finding(character(0), character(0), character(0),
-                                                   character(0)))
+                 .bind(unname(rain_quality), "findings"), parts$response$findings,
+                 .quality_once(quality, parts$floods$findings), parts$floods$findings, parts$balance$findings,
+                 .finding(character(0), character(0), character(0), character(0)))
   weights <- parts$weights$weights
   records <- .records_table(rivers, profiles, ratings, found, rain, gauges, weights,
                            parts$balance$each)
-  answers <- .answers_table(rivers, profiles, ratings, parts$balance, parts$behaviour)
+  answers <- .answers_table(rivers, profiles, ratings, parts$balance, parts$behaviour,
+                            parts$floods)
   verdict <- .verdict(records, parts$balance, rivers)
   change <- if (NROW(rain$decisions)) {
     .rain_compared(rain$time, .recorded_rain(rain, boundary, s, grid)$rain_mm, catchment$rain_mm)
@@ -228,6 +244,10 @@ inception_report <- function(folder) {
     gauge_weights = parts$weights$table,
     river_gauge_weights = own$table, limb_joins = .bind(ratings, "joins"),
     rating_differences = .bind(ratings, "differences"), gauged = .bind(ratings, "gauged"),
+    readings_marked = rbind(.bind(quality, "spells"), .bind(unname(rain_quality), "spells")),
+    doubtful_flow = .bind(quality, "bands"), floods = parts$floods$table,
+    annual_floods = parts$floods$peaks, flood_frequency = parts$floods$frequency,
+    rating_changes = .bind(ratings, "changes"), gauging_checks = .bind(ratings, "gauging_checks"),
     radar = parts$radar$table, river_gauge_radar = parts$river_radar$table,
     evaporation = parts$evaporation$table, answers = answers,
     water_balance = parts$balance$table, behaviour = parts$behaviour$table,
@@ -236,7 +256,7 @@ inception_report <- function(folder) {
     largest_events = .bind(profiles, "events"))
   exported <- .inception_exports(rivers, catchment, own$rain, parts$evaporation$files, events, s)
 
-  each <- c(profiles, list(gaps, exported[c("flags", "left_out")]), unname(parts), ratings, models)
+  each <- c(profiles, quality, list(gaps, exported[c("flags", "left_out")]), unname(parts), ratings, models)
   # A finding that a part has already flagged is not said twice.
   flags <- as.character(unlist(lapply(each, `[[`, "flags"), use.names = FALSE))
   flags <- unique(c(flags, found$text))
@@ -258,7 +278,7 @@ inception_report <- function(folder) {
       parts$rain$blocks, parts$response$blocks, parts$weights$blocks, own$blocks, parts$polygons$blocks,
       parts$radar$blocks,
       parts$river_radar$blocks, parts$evaporation$blocks, parts$balance$blocks,
-      parts$behaviour$blocks,
+      parts$behaviour$blocks, parts$floods$blocks,
       .section_models(models, s$models),
       .section_ratings(ratings),
       .section_approach(rivers),
@@ -290,6 +310,9 @@ inception_report <- function(folder) {
          radar = tables$radar, river_radar = tables$river_gauge_radar,
          evaporation = tables$evaporation, evaporation_series = parts$evaporation$series,
          water_balance = parts$balance$table, behaviour = parts$behaviour$table,
+         marked = tables$readings_marked, floods = tables$floods,
+         annual_floods = tables$annual_floods, flood_frequency = tables$flood_frequency,
+         rating_changes = tables$rating_changes, gauging_checks = tables$gauging_checks,
          model_scores = tables$model_scores,
          model_peaks = tables$model_peaks, events = tables$largest_events, left_out = left_out,
          flags = flags, report = report,

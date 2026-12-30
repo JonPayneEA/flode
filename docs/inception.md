@@ -67,6 +67,53 @@ and try it with real evaporation. Of the four that were not short of flow alread
 short once the flow was cut to 0.6 of itself, and again once the area was raised by half. Blanking 60
 days of flow moved no response time by more than an hour.
 
+## Flow, floods and ratings
+
+**Quality.** Each gauge's page says how much of its record is doubted, by the EA's own quality codes or by the
+checks in `reach.io`, and lists each kind of spike, drop, step and flat run. Every one is shown. A gauge is
+flagged only where it matters:
+
+- a tenth of its highest flows are doubted, and at least twice the record's share;
+- a fifth of one water year is, and at least twice the record's share, or a fifth of the whole record;
+- its flow is below zero, or stuck at the top of its range;
+- a rain gauge has a burst with no rain either side, or a fifth of its readings are doubted by the EA.
+
+The spike and drop checks are for 15-minute data. At other steps only the EA's codes are used, and the report
+says so.
+
+**Floods.** Each flood is marked as fit to calibrate on or set aside, with the reason: a doubtful peak or rise,
+missing flow or rain, more flow than rain, or a small rise on a large baseflow. If five or more of the ten
+largest rest on doubtful readings, the gauge is flagged. Nothing is removed from the PDM files.
+
+**How rare each flood is.** QMED is given from 4 full water years, and return periods from 10, up to half the
+length of the record. The years come from the whole of `flow_file`, or from the EA's daily highest flow, which
+goes back further than its 15-minute flow. These are not design floods: take those from the FEH's pooled method.
+With BFIHOST in the descriptors, QMED from the 2008 equation is set beside it. BFIHOST19 is a different quantity
+and is not used in its place.
+
+**The rating in the record.** Where a gauge has both flow and level, the report reads back the rating that made
+the flow and says when it changed, how much flow was made by no rating (infilled or edited), and how much came
+at levels above the highest gauging. Over a twentieth above it is flagged. A flow that keeps to no one rating is
+most likely measured another way, such as by ultrasonics.
+
+**The spot gaugings.** Flow that falls as the level rises, and gaugings entered twice, are flagged. Gauging gaps,
+few high gaugings and gaugings off the curve of their neighbours are only listed.
+
+Tried on real data:
+
+| Test | Result |
+|---|---|
+| Eight rivers, 2021 to 2024, as they stand | Six flagged, all from the EA's own codes. At five, half or more of the ten largest floods are doubted |
+| The same with every code set to Good | None flagged |
+| The highest 1% of flows marked as estimated | Found at all eight |
+| Flow capped at its highest 1% | Found at all eight |
+| Rating read back at four gauges over a year | One rating at three. No one rating at the fourth |
+| At those three, flow raised by 10% from 1 March | Found at all three, on the day, at 10% |
+| At those three, 20 days infilled by a straight line | Found at all three as flow made by no rating, and not mistaken for a new one |
+
+The return periods have been tested on made-up floods only. The EA's daily highest flow has not been downloaded
+in a real run yet.
+
 ## Which records can be used
 
 Next comes every record, what the checks suggest and why:
@@ -164,6 +211,7 @@ name it in `word_template`.
 | Potential evaporation | From a HYRAD export, by water year beside the rain, and written for PDM | |
 | Water balance | Rain, flow and evaporation by water year, against what is possible, with what could be behind a gap | Say whether to trust it |
 | How the catchment behaves | Response time, baseflow, flow duration, how the flow falls in dry weather | Say what it means for the model |
+| Floods | Which floods to calibrate on, QMED, and how rare each threshold is | Say which to use |
 | Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |
 | Rating review | The rating in use and the one in WISKI, with spot gaugings and thresholds, whether the limbs meet, rated against archived flow | How each was developed, hydraulics, water balance |
 | Proposed approach | The gauges, in tables to fill in | The rest |

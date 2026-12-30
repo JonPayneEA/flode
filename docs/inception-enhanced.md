@@ -1,7 +1,6 @@
 # Design: an enhanced inception report
 
-**Status: steps 1 and 2 are built (`flode` 0.6.0): the rain gauge checks, the decisions, the opening page,
-the water balance and how the catchment behaves. The rest is a proposal.** [inception.md](inception.md) describes the report as it is.
+**Status: steps 1 to 3 are built (`flode` 0.7.0). Step 4, the drafted approach, is a proposal.** [inception.md](inception.md) describes the report as it is.
 
 Before step 1 the report only described the data. It said how full each record is, where the gaps are and
 what the weights come to, and left "is it suitable?" as a prompt. Flode already has the tools to answer that.
@@ -123,8 +122,8 @@ On the practice catchment, from the data the report already holds:
 | Recessions | Closest to an exponential store | under 1 s |
 | Gauging checks | One gauging off the curve | under 1 s |
 
-Steps 1 and 2 have been run on real gauges: see [inception.md](inception.md). `flow_quality()`, `gauge_influence()`,
-`check_flow_record()` and the flood frequency tools have not been tried on the report's data.
+Steps 1 to 3 have been run on real gauges: see [inception.md](inception.md). The flood
+frequency has been tried on made-up floods only, and `gauge_influence()` not at all.
 
 ## Building it
 
@@ -133,7 +132,7 @@ Each step is useful by itself.
 1. **Rain gauges, decisions and the front page.** Built. Clock, step, agreement and response; `shift_hours` and
    `leave_out`; the suggestions. It catches the costliest fault.
 2. **Water balance and how the catchment behaves.** Built. Two new sections and the five answers.
-3. **Flow, floods and ratings.** Quality checks, flood frequency and gauging checks.
+3. **Flow, floods and ratings.** Built. Quality checks, flood frequency and gauging checks.
 4. **The drafted approach**, and the settings for `run_catchment()`.
 
 Each test plants a fault of known size and checks that the report finds it, and that a clean catchment
