@@ -36,6 +36,10 @@
 #' score is called good or bad. **Radar rain** exported from HYRAD is compared with the gauges, on
 #' the days both have. HYRAD's times are used as they stand.
 #'
+#' **Potential evaporation** from HYRAD, such as MOSES, is totalled by water year beside the rain and
+#' written for PDM every 15 minutes. HYRAD's time is taken as the start of each step, and a day is
+#' spread evenly over its 24 hours. Days without any are flagged and left blank, never filled.
+#'
 #' **The report** has the sections of an inception report, from the executive summary to the proposed
 #' approach. What the data can answer is filled in. The rest is a prompt on a yellow ground.
 #'
@@ -82,7 +86,7 @@
 #'
 #' **What is left.** `inception/` holds `report.html`, one file with every chart in it, made afresh
 #' each time; any Word drafts; `report.md` and `summary.md`; each table as a CSV in `tables/`; and,
-#' in `pdm/`, each gauge's flow and level and the catchment rain in the layout PDM for PCs reads,
+#' in `pdm/`, each gauge's flow and level, the catchment rain and the evaporation in the layout PDM for PCs reads,
 #' with the record around each performance testing event in `pdm/events/`. Downloads are kept in
 #' `cache/` once a period has ended, so running it again is quick. Delete a file there to download
 #' it afresh.
@@ -97,7 +101,8 @@
 #'   gauge with a boundary of its own: a table, and a list by gauge), `limb_joins`,
 #'   `comparison` (a list by gauge of
 #'   [reach.rate::compare_rated_flow()]'s results), `rating_differences`, `gauged`, `radar`,
-#'   `river_radar`,
+#'   `river_radar`, `evaporation` (a table by area and water year), `evaporation_series` (a list by
+#'   area, each a data frame of `time` and `evaporation_mm`),
 #'   `model_scores`, `model_peaks`, `events`, `left_out` (what is left out, each
 #'   with why), `flags`, and `report`, `words` and `draft` (the paths of the
 #'   web page, your words and the Word draft). Anything not worked out is `NULL`.
@@ -153,10 +158,11 @@ inception_report <- function(folder) {
   catchment <- .catchment_rain(rain, parts$weights$weights)
   own <- .part_river_rain(rivers, if (!whole) rain, s, grid)
   parts$own <- own
-  s <- .radar_for_whole(s, rivers, whole)
+  for (what in c("radar", "evaporation")) s <- .hyrad_for_whole(s, rivers, whole, what)
   parts$radar <- .part_radar(rain, catchment, s, period)
   parts$river_radar <- .part_river_radar(rivers, rain, own$rain, catchment, s, period,
                                          headed = !is.null(parts$radar$table))
+  parts$evaporation <- .part_evaporation(rivers, own$rain, catchment, rain$step, s, period)
   daily <- .inception_daily(rain)
   rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, daily, s)
   only <- length(rivers) == 1L
@@ -172,10 +178,11 @@ inception_report <- function(folder) {
     river_gauge_weights = own$table, limb_joins = .bind(ratings, "joins"),
     rating_differences = .bind(ratings, "differences"), gauged = .bind(ratings, "gauged"),
     radar = parts$radar$table, river_gauge_radar = parts$river_radar$table,
+    evaporation = parts$evaporation$table,
     model_scores = .bind(models, "scores"),
     model_peaks = .bind(models, "peaks"),
     largest_events = .bind(profiles, "events"))
-  exported <- .inception_exports(rivers, catchment, own$rain, events, s)
+  exported <- .inception_exports(rivers, catchment, own$rain, parts$evaporation$files, events, s)
 
   found <- c(profiles, list(.rain_gaps(rain, s)), unname(parts), ratings, models)
   flags <- as.character(unlist(lapply(found, `[[`, "flags"), use.names = FALSE))
@@ -194,7 +201,7 @@ inception_report <- function(folder) {
       if (!is.null(gauges)) list(.h3("Rain gauges")),
       .blocks_of(rain_profiles),
       parts$rain$blocks, parts$weights$blocks, own$blocks, parts$radar$blocks,
-      parts$river_radar$blocks,
+      parts$river_radar$blocks, parts$evaporation$blocks,
       .section_models(models, s$models),
       .section_ratings(ratings),
       .section_approach(rivers),
@@ -223,6 +230,7 @@ inception_report <- function(folder) {
          limb_joins = tables$limb_joins, comparison = .comparisons(rivers, ratings),
          rating_differences = tables$rating_differences, gauged = tables$gauged,
          radar = tables$radar, river_radar = tables$river_gauge_radar,
+         evaporation = tables$evaporation, evaporation_series = parts$evaporation$series,
          model_scores = tables$model_scores,
          model_peaks = tables$model_peaks, events = tables$largest_events, left_out = left_out,
          flags = flags, report = report,
@@ -456,7 +464,7 @@ print.flode_inception <- function(x, ...) {
 }
 
 # The files for PDM for PCs.
-.inception_exports <- function(rivers, catchment, river_rain, events, s) {
+.inception_exports <- function(rivers, catchment, river_rain, evaporation, events, s) {
   if (!s$pdm_files) return(NULL)
   folder <- file.path(s$output_folder, "pdm")
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
@@ -467,10 +475,15 @@ print.flode_inception <- function(x, ...) {
       return(NULL)
     }
     names(d) <- c("dateTime", "value")
-    data.table::fwrite(reach.io::format_for_pdm(d, parameter), file)
+    known <- if (parameter == "evaporation") "rainfall" else parameter
+    laid_out <- reach.io::format_for_pdm(d, known)
+    names(laid_out)[ncol(laid_out)] <- parameter
+    data.table::fwrite(laid_out, file)
     data.frame(file = paste0("pdm/", basename(file)), holds = of, rows = nrow(d),
                missing = sum(!is.finite(d$value)))
   }
+  # One from an earlier run whose evaporation has since been taken out of the settings.
+  unlink(list.files(folder, "^evaporation(_.*)?[.]csv$", full.names = TRUE))
   written <- do.call(rbind, c(
     unlist(lapply(rivers, function(g) {
       lapply(c("flow", "level"), function(p) {
@@ -482,7 +495,8 @@ print.flode_inception <- function(x, ...) {
     lapply(rivers, function(g) {
       write_one(river_rain[[g$name]], "rainfall", paste0("rainfall_", .file_id(g$id)),
                 paste("Rain on the catchment of", g$name))
-    })))
+    }),
+    lapply(evaporation, function(e) write_one(e$series, "evaporation", e$name, e$holds))))
   if (is.null(written)) return(NULL)
   left <- .inception_event_files(events, s, folder)
   list(blocks = list(

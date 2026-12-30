@@ -1,6 +1,6 @@
 Package: flode
 Title: Forecasting Operations and Development Environment
-Version: 0.2.0
+Version: 0.3.0
 Authors@R:
     person("Forecasting and Warning Team", role = c("aut", "cre"),
            email = "forecasting@environment-agency.gov.uk")
@@ -31,6 +31,7 @@ Imports:
     reach.validate (>= 0.5.0),
     cli (>= 3.6.0),
     data.table,
+    ggplot2,
     graphics,
     grDevices,
     S7,

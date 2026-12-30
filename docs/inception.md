@@ -62,6 +62,7 @@ name it in `word_template`.
 | Each rain gauge | Details, start and end of the record, gaps, each water year | Comments, suitability |
 | Rain gauges compared | Cumulative rain, average annual rain, double mass, weights for the sub-basin and for each river gauge | |
 | Radar against the gauges | Rain from a HYRAD export against the weighted gauges, by water year and double mass, for the sub-basin and for each river gauge | |
+| Potential evaporation | From a HYRAD export, by water year beside the rain, and written for PDM | |
 | Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |
 | Rating review | The rating in use and the one in WISKI, with spot gaugings and thresholds, whether the limbs meet, rated against archived flow | How each was developed, hydraulics, water balance |
 | Proposed approach | The gauges, in tables to fill in | The rest |
@@ -131,6 +132,17 @@ Each river gauge can have its own `radar_file`, compared with the rain on its ow
 reads low over one PDM and high over another shows. It needs the gauge's `boundary_file` too. If one
 export holds several catchments, name it once under `catchment` and give each river gauge its `radar_id`.
 
+## Potential evaporation from HYRAD
+
+`evaporation_file` takes the CSV HYRAD exports for the catchment's evaporation, such as MOSES. The report
+gives each water year's total beside the rain, on the days both have, and writes `pdm/evaporation.csv` every
+15 minutes for PDM for PCs. A river gauge can have its own `evaporation_file` or `evaporation_id`, written as
+`pdm/evaporation_<id>.csv`.
+
+HYRAD's time is taken as the start of each step, so a daily value at 00:00 on 1 June is for 1 June. It is
+spread evenly over the 24 hours. Days with none are flagged and left blank: fill them before PDM uses the
+file.
+
 ## Which function does what
 
 Which function does the work of each section of the inception analysis script. Section numbers are
@@ -167,4 +179,3 @@ the script's own; each function also works by itself.
 
 - The scores from the performance testing table. Its events are read; its scores are not.
 - The dates, datum and survey behind each rating, which are left to write.
-- Evaporation from HYRAD in the report. `reach.io::read_hyrad()` reads it.

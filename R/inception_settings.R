@@ -15,7 +15,7 @@
        boundary_file = NULL, catchment_saar = NULL, saar_file = NULL,
        saar_dataset = "HadUK_1991_2020", hypsometric_file = NULL, ratings_file = NULL,
        performance_file = NULL, performance_events = 10, event_hours = 72, radar_file = NULL,
-       radar_id = NULL,
+       radar_id = NULL, evaporation_file = NULL, evaporation_id = NULL,
        models = NULL, match_hours = 12, volume_hours = 36,
        data_folder = "data", output_folder = "inception", min_coverage = 0.9, pdm_files = TRUE,
        word_draft = FALSE, word_template = NULL)
@@ -51,8 +51,10 @@
   }
   need(is.null(s$catchment_saar) || (.one_number(s$catchment_saar) && s$catchment_saar > 0),
        "catchment_saar must be a number above 0")
-  need(is.null(s$radar_id) || length(s$radar_id) == 1L, "radar_id must be one catchment's")
-  if (!is.null(s$radar_id)) s$radar_id <- as.character(s$radar_id)
+  for (key in c("radar_id", "evaporation_id")) {
+    need(length(s[[key]]) <= 1L, key, " must be one catchment's")
+    if (!is.null(s[[key]])) s[[key]] <- as.character(s[[key]])
+  }
   need(.one_text(s$saar_dataset) && s$saar_dataset %in% names(.saar_columns),
        "saar_dataset must be one of ", paste(names(.saar_columns), collapse = ", "))
   need(.one_text(s$data_folder), "data_folder must be a folder's name")
@@ -69,15 +71,19 @@
   s$models <- models$models
   s$rain_gauges <- gauges$table
   for (key in c("boundary_file", "saar_file", "hypsometric_file", "ratings_file", "performance_file",
-                "radar_file", "word_template")) {
+                "radar_file", "evaporation_file", "word_template")) {
     if (is.null(s[[key]])) next
     got <- .inception_file(s[[key]], in_data)
     s[[key]] <- got$path
     need(is.null(got$problem), key, got$problem)
   }
   for (g in s$river_gauges) {
-    need(is.na(g$radar_id) || !is.null(g$radar_file) || !is.null(s$radar_file),
-         "river gauge ", g$id, ": radar_id needs a radar_file, its own or the catchment's")
+    for (key in c("radar", "evaporation")) {
+      file <- paste0(key, "_file")
+      need(is.na(g[[paste0(key, "_id")]]) || !is.null(g[[file]]) || !is.null(s[[file]]),
+           "river gauge ", g$id, ": ", key, "_id needs ",
+           if (key == "radar") "a " else "an ", file, ", its own or the catchment's")
+    }
   }
   if (!is.null(s$rain_gauges)) {
     has <- !is.na(s$rain_gauges$file)
@@ -113,10 +119,10 @@
 .inception_rivers <- function(x, folder) {
   problems <- character(0)
   say <- function(...) problems <<- c(problems, paste0(...))
-  words <- c("name", "river", "type", "rating_station_id", "radar_id")
+  words <- c("name", "river", "type", "rating_station_id", "radar_id", "evaporation_id")
   numbers <- c("datum", "x", "y", "catchment_saar")
   files <- c("flow_file", "level_file", "descriptors_file", "gaugings_file",
-             "boundary_file", "radar_file", "photo")
+             "boundary_file", "radar_file", "evaporation_file", "photo")
   known <- c("id", words, numbers, files, "thresholds", "rating_limbs", "wiski_limbs")
   gauges <- lapply(as.list(x), function(g) {
     if (!is.list(g)) g <- list(id = g)

@@ -16,7 +16,8 @@ data frame of \code{time} and \code{rain_mm}), \code{river_weights} and \code{ri
 gauge with a boundary of its own: a table, and a list by gauge), \code{limb_joins},
 \code{comparison} (a list by gauge of
 \code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{rating_differences}, \code{gauged}, \code{radar},
-\code{river_radar},
+\code{river_radar}, \code{evaporation} (a table by area and water year), \code{evaporation_series} (a list by
+area, each a data frame of \code{time} and \code{evaporation_mm}),
 \code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
 web page, your words and the Word draft). Anything not worked out is \code{NULL}.
@@ -44,6 +45,10 @@ the spot gaugings. \strong{For each model in use} it gives what is known of it a
 simulated, its NSE and KGE, and the error in the size, time and volume of the largest peaks. No
 score is called good or bad. \strong{Radar rain} exported from HYRAD is compared with the gauges, on
 the days both have. HYRAD's times are used as they stand.
+
+\strong{Potential evaporation} from HYRAD, such as MOSES, is totalled by water year beside the rain and
+written for PDM every 15 minutes. HYRAD's time is taken as the start of each step, and a day is
+spread evenly over its 24 hours. Days without any are flagged and left blank, never filled.
 
 \strong{The report} has the sections of an inception report, from the executive summary to the proposed
 approach. What the data can answer is filled in. The rest is a prompt on a yellow ground.
@@ -91,7 +96,7 @@ is given. A boundary more than 10\% from the descriptors' AREA is flagged.
 
 \strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it, made afresh
 each time; any Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,
-in \verb{pdm/}, each gauge's flow and level and the catchment rain in the layout PDM for PCs reads,
+in \verb{pdm/}, each gauge's flow and level, the catchment rain and the evaporation in the layout PDM for PCs reads,
 with the record around each performance testing event in \verb{pdm/events/}. Downloads are kept in
 \verb{cache/} once a period has ended, so running it again is quick. Delete a file there to download
 it afresh.

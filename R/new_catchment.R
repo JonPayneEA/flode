@@ -35,7 +35,7 @@
 #' (`stage.csv`, `flow_15min.csv`, `gaugings.csv` and `ratings.csv`), with the gaugings above
 #' 0.8 m up to 12% above the rating in force. Its catchment descriptors (`descriptors.csv`), a run of
 #' a model in use that is 10% low and two hours late (`model_flow.csv`) and radar rain that reads 8%
-#' low (`radar_hyrad.csv`) are made up too. `site.yml` is filled in for it, with no rain of
+#' low (`radar_hyrad.csv`) are made up too, as is daily evaporation (`evaporation_hyrad.csv`). `site.yml` is filled in for it, with no rain of
 #' its own: it takes the rain `1_rain` recommends.
 #'
 #' ```r
@@ -260,6 +260,7 @@ new_catchment <- function(folder, practice = FALSE, ...) {
       "    - {id: \"%s\", name: %s, file: %s, x: %d, y: %d}", g$name, title, g$file, g$x, g$y)),
     "  boundary_file:" = "  boundary_file: boundary.csv",
     "  radar_file:" = "  radar_file: radar_hyrad.csv",
+    "  evaporation_file:" = "  evaporation_file: evaporation_hyrad.csv",
     "  ratings_file:" = "  ratings_file: ratings.csv",
     "  models:" = c("  models:", "    - name: PRACTICE_PDM", "      type: PDM",
                     "      river: Practice Brook", "      gauge: \"PRACTICE\"",
@@ -286,7 +287,8 @@ new_catchment <- function(folder, practice = FALSE, ...) {
 }
 
 # For inception_report(): a run of a made-up model in use, the hourly flow 10% low and two hours
-# late, and the catchment's rain as HYRAD would export it from radar that reads 8% low.
+# late, and the catchment's rain and its daily evaporation as HYRAD would export them, the rain from
+# radar that reads 8% low.
 .write_models_practice <- function(data_dir) {
   site <- .rain_practice_data()
   n <- length(site$time)
@@ -301,6 +303,12 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   noise <- reach.utils::with_seed(3, stats::rlnorm(n, -0.25^2 / 2, 0.25))
   radar <- 0.92 * site$catchment * noise
   part <- function(f) as.integer(format(site$time, f, tz = "UTC"))
+  # The practice catchment's hourly evaporation, added up by the day from midnight.
+  day <- as.Date(site$time, tz = "UTC")
+  pet <- tapply(site$pet, day, sum)
+  # On to 1 October, repeating the last day, so that it covers the report's last water year.
+  days <- seq(min(day), as.Date("2012-10-01"), by = "day")
+  pet <- c(pet, rep(pet[length(pet)], length(days) - length(pet)))
   c(put("model_flow.csv", c("time,flow", paste(
       format(site$time, "%Y-%m-%d %H:%M:%S", tz = "UTC"), flow, sep = ","))),
     put("radar_hyrad.csv", c(
@@ -308,5 +316,11 @@ new_catchment <- function(folder, practice = FALSE, ...) {
       "Year,Month,Day,Minutes,Date,Time,rainfall(mm)",
       sprintf("%d,%d,%d,%d,%s,%s,%.3f", part("%Y"), part("%m"), part("%d"), 60L * part("%H"),
               format(site$time, "%d/%m/%Y", tz = "UTC"), format(site$time, "%H:%M", tz = "UTC"),
-              radar))))
+              radar))),
+    put("evaporation_hyrad.csv", c(
+      "Made-up data in the layout HYRAD exports", "Catchment: Practice Brook",
+      "Year,Month,Day,Minutes,Date,Time,evaporation(mmpday)",
+      paste0(as.integer(format(days, "%Y")), ",", as.integer(format(days, "%m")), ",",
+             as.integer(format(days, "%d")), ",0,", format(days, "%d/%m/%Y"), ",00:00,",
+             sprintf("%.3f", pet)))))
 }
