@@ -150,3 +150,24 @@ test_that("the practice data leave a session with no random state without one", 
   .rating_practice_data()   # draws the rain and flow, then the gaugings
   expect_false(exists(name, envir = globalenv()))
 })
+
+test_that("new_catchment() writes run.R with the folder's path in it, and never overwrites it", {
+  folder <- file.path(withr::local_tempdir(), "Jo's River")
+  expect_message(new_catchment(folder), "Open run.R")
+  file <- file.path(folder, "run.R")
+  script <- readLines(file)
+  expect_match(script[1], "Jo's River: from the inception report")
+  expect_false(any(grepl("{{", script, fixed = TRUE)))
+  code <- parse(file)
+  given <- Filter(function(e) identical(e[[1]], as.name("<-")) && identical(e[[2]], as.name("folder")),
+                  as.list(code))
+  expect_length(given, 1)
+  expect_identical(eval(given[[1]][[3]]), normalizePath(folder, winslash = "/"))
+  # Every flode function it calls is there to call.
+  called <- intersect(all.names(code), c("inception_report", "use_inception", "run_catchment"))
+  expect_length(called, 3)
+  expect_true(all(called %in% getNamespaceExports("flode")))
+  writeLines("mine", file)
+  expect_message(new_catchment(folder), "Kept as they were.*run.R")
+  expect_identical(readLines(file), "mine")
+})

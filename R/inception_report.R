@@ -243,7 +243,7 @@ inception_report <- function(folder) {
     if (!is.null(weights)) stats::setNames(as.numeric(weights), names(weights))
   })
   parts$approach <- .part_approach(rivers, rain, rain_on, shares, parts$evaporation$series, areas,
-                                   parts$behaviour, parts$floods, quality, ratings, records, period, s)
+                                   parts$behaviour, parts$floods, parts$balance, quality, ratings, records, period, s)
   change <- if (NROW(rain$decisions)) {
     .rain_compared(rain$time, .recorded_rain(rain, boundary, s, grid)$rain_mm, catchment$rain_mm)
   }

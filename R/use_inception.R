@@ -62,9 +62,7 @@ use_inception <- function(x, gauge = NULL, write = FALSE) {
   into <- file.path(data, "from_inception")
   made <- .hand_over_files(h, data)
   wanted <- .hand_over_settings(h, made$names)
-  templates <- list(
-    rain = readLines(system.file("examples", "rain_short.yml", package = "reach.forcing"), warn = FALSE),
-    rating = .catchment_rating_yml(FALSE), site = .catchment_site_yml(FALSE))
+  templates <- .hand_over_templates(files[[3L]])
   record <- file.path(into, "settings.csv")
   before <- if (file.exists(record)) {
     as.data.frame(data.table::fread(record, colClasses = "character"))
@@ -87,8 +85,10 @@ use_inception <- function(x, gauge = NULL, write = FALSE) {
     data.table::fwrite(data.frame(file = table$file, setting = table$setting,
                                   value = table$proposed)[own, ], record)
   }
+  placed <- is.finite(made$names$gauges$x) & is.finite(made$names$gauges$y)
   out <- structure(table, class = c("flode_hand_over", "data.frame"), folder = folder,
-                   written = write)
+                   written = write, no_position = made$names$gauges$name[!placed],
+                   first = h$first)
   if (write) {
     print(out)
     invisible(out)
@@ -169,6 +169,22 @@ use_inception <- function(x, gauge = NULL, write = FALSE) {
     ratings = name_of(h$ratings_file),
     gauges = data.frame(name = rain$name, file = here(gauge_file(rain$id)), x = rain$x, y = rain$y))
   list(write = write, copy = copy, names = names)
+}
+
+# The settings files as new_catchment() writes them, to tell a value someone has set from one it came
+# with. The practice catchment comes with its own, which are nobody's choice either.
+.hand_over_templates <- function(site_file) {
+  practice <- startsWith(readLines(site_file, n = 1L, warn = FALSE), "# Practice settings")
+  rain <- if (isTRUE(practice)) {
+    folder <- tempfile("practice-")
+    on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+    .write_rain_settings(folder, TRUE)
+    file.path(folder, "rain.yml")
+  } else {
+    system.file("examples", "rain_short.yml", package = "reach.forcing")
+  }
+  list(rain = readLines(rain, warn = FALSE), rating = .catchment_rating_yml(isTRUE(practice)),
+       site = .catchment_site_yml(isTRUE(practice)))
 }
 
 # What each settings file should say. A setting with nothing to say is left out.
@@ -275,6 +291,13 @@ print.flode_hand_over <- function(x, ...) {
     paste0(short(r$now), " (the inception has ", short(r$proposed), ")")
   })
   if (any(x$action == "same")) cat(sum(x$action == "same"), "already the same.\n")
+  if (length(attr(x, "no_position"))) {
+    cat("No position for ", .and(attr(x, "no_position")), ", so the rain can only be averaged ",
+        "equally. Give each its x and y in inception.yml.\n", sep = "")
+  }
+  if (length(attr(x, "first"))) {
+    cat("Before you calibrate: ", .lower(paste(attr(x, "first"), collapse = "; ")), ".\n", sep = "")
+  }
   cat(if (written) {
     paste0("Next: run_catchment(\"", attr(x, "folder"), "\")\n")
   } else if (any(x$action == "set")) {

@@ -15,6 +15,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `inception_report()` takes a boundary for each river gauge (`boundary_file` under the gauge) and gives each its own rain gauge weights and its own rain file for PDM for PCs
 - `inception_report()` adjusts the rain gauge weights by a grid of average annual rain, such as HadUK-Grid's (`saar_file`), and gives the weights and rainfac for PDM
 - `inception_report()` compares HYRAD's rain with the gauges for each river gauge's own catchment (`radar_file` or `radar_id` under the gauge)
+- `inception_report()` opens with a verdict and five answers for each river gauge, checks each rain gauge's clock and spells against its neighbours, describes how the catchment behaves and its floods, and drafts an approach for each PDM
+- `library(flode)` opens with a banner: the name, a tick or a cross and the version for each sub-package, and any function that hides another package's. `flode_banner()` shows it again, and `options(flode.banner = FALSE)` leaves the drawing out
+- `use_inception()` passes the settings the report drafted to `run_catchment()`, and keeps any you have set. It names any rain gauge whose position is not known
+- `new_catchment()` puts `run.R` in the folder: a script from the inception report to a calibrated model, to run a part at a time
 - `new_catchment()` sets up a catchment's folder and `set_catchment()` changes its settings by name. They come from `reach.hydro` and write the same files, `rating.yml` now from `reach.rate`'s own template
 - `run_catchment()` runs a catchment's modules in order, stopping where a person has to decide. It comes from `reach.hydro` and works as before
 - `reach.meteo`, `reach.network`, `reach.postproc`, `reach.rate` and `reach.basin` added to the core sub-packages
