@@ -41,15 +41,42 @@ test_that("the worse of the EA's flag and the checks' is kept, and a spike is fo
   expect_identical(spells$first, format(d$time[1000], "%Y-%m-%d"))
 })
 
-test_that("a step the checks are not set for keeps the EA's flags and says so", {
-  g <- weekly(30)
-  g$flow$data <- g$flow$data[seq(1, 2880, by = 4), ]
+test_that("hourly and daily records are checked by the limits for their step", {
+  every <- function(days, n) {
+    g <- weekly(days)
+    for (p in c("flow", "level")) {
+      g[[p]]$data <- g[[p]]$data[seq(1, 96 * days, by = n), ]
+      g[[p]]$step <- 900 * n
+    }
+    g
+  }
+  # One hourly flow five times too high is a spike. The EA's own flag is kept.
+  g <- every(30, 4)
   g$flow$data$quality[5] <- "Suspect"
-  g$flow$step <- 3600
+  g$flow$data$value[400] <- g$flow$data$value[400] * 5
+  got <- .part_quality(g)
+  expect_identical(which(got$flow$flag == 3L), c(5L, 400L))
+  expect_identical(got$spells$found, "Spike")
+  expect_null(got$left_out)
+  # The same on one day looks like a flood. Ten days on one level are stuck, and the page says that
+  # daily readings hide faults.
+  g <- every(200, 96)
+  g$flow$data$value[100] <- g$flow$data$value[100] * 5
+  g$level$data$value[50:59] <- 0.7771
+  got <- .part_quality(g)
+  expect_identical(got$spells$found, "Stuck on one value for ten days")
+  expect_identical(got$spells$readings, 10L)
+  expect_match(got$blocks[[1]]$text, "flow and level are daily, which hides most faults")
+})
+
+test_that("a step longer than a day keeps the EA's flags and says so", {
+  g <- weekly(200)
+  g$flow$data <- g$flow$data[seq(1, 96 * 200, by = 192), ]
+  g$flow$data$quality[5] <- "Suspect"
+  g$flow$step <- 172800
   got <- .part_quality(g[c("name", "id", "flow")])
   expect_identical(which(got$flow$flag == 3L), 5L)
-  expect_match(got$left_out[["Bridge flow checks"]], "15-minute")
-  expect_null(got$findings)
+  expect_match(got$left_out[["Bridge flow checks"]], "at least daily")
 })
 
 test_that("doubts are flagged at the peaks, in one year or over a fifth of it, and not when few", {

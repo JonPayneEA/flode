@@ -18,6 +18,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `inception_report()` compares HYRAD's rain with the gauges for each river gauge's own catchment (`radar_file` or `radar_id` under the gauge)
 - `inception_report()` opens with a verdict and five answers for each river gauge, checks each rain gauge's clock and spells against its neighbours, describes how the catchment behaves and its floods, and drafts an approach for each PDM
 - `library(flode)` opens with a banner: the name, a tick or a cross and the version for each sub-package, and any function that hides another package's. `flode_banner()` shows it again, and `options(flode.banner = FALSE)` leaves the drawing out
+- `inception_report()` checks hourly and daily records for spikes, drops, steps and flat runs too, with the limits `reach.io` has for each step
 - `inception_report()` grades the time at which each model in use crosses its gauge's thresholds, and lists the crossings missed and the false alarms
 - `inception_report()` grades the flood peaks of the models in use against the performance standards, and flags a model with too few that are Moderate or better. `exclude` leaves out periods, and `performance_standards` takes a project's own limits
 - `use_inception()` passes the settings the report drafted to `run_catchment()`, and keeps any you have set. It names any rain gauge whose position is not known
@@ -54,6 +55,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Install hints now suggest `pak::pak()` for reach packages
 
 ### Fixed
+- `inception_report()` stopped where a gauge's level was stuck on one value while its flow moved
 - `set_catchment()` keeps a Windows path as given. A backslash used to leave the settings file unreadable, or be read as a special character
 - `URL:` and `BugReports:` point to `JonPayneEA/flode`
 - Removed unused `rstudioapi` import

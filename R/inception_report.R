@@ -102,7 +102,7 @@
 #' behind it. Each with hourly rain and flow has its response time, baseflow, flow duration curve and
 #' recessions.
 #'
-#' **Quality, floods and the rating.** 15-minute flow, level and rain go through
+#' **Quality, floods and the rating.** Flow, level and rain at steps up to a day go through
 #' [reach.io::promote_to_silver()], beside the EA's own quality codes. A flood whose peak or rise is
 #' doubted is set aside by [reach.forcing::screen_events()]. QMED and how rare each flood is come from
 #' every year of flow there is: `flow_file`'s, or the EA's daily highest flow. The rating behind the

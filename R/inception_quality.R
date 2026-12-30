@@ -16,15 +16,24 @@
            "4" = "Drop that comes back", "5" = "Up and down from step to step",
            "6" = "Stuck on one low value", "7" = "Stuck on one high value",
            "8" = "Ten-fold spike", "9" = "Drop to a stuck value"),
-  level = c("1" = "Outside its range", "2" = "Spike", "3" = "Change of over 1 m in 15 minutes",
-            "4" = "Stuck on one value for a day", "5" = "Step up or down"),
+  level = c("1" = "Outside its range", "2" = "Spike", "3" = "Change of over %s",
+            "4" = "Stuck on one value for %s", "5" = "Step up or down"),
   rainfall = c("1" = "Below zero", "2" = "Over 60 mm in 15 minutes", "3" = "Over 350 mm in a day",
                "5" = "A burst with no rain either side"))
+
+# reach.io's limits for level go by the step, so the words for them do too.
+.quality_word <- function(record, code, step) {
+  word <- .quality_words[[record]][[as.character(code)]]
+  if (!grepl("%s", word, fixed = TRUE)) return(word)
+  limits <- list("3" = c("1 m in one step", "2 m in one step", "3 m in one step"),
+                 "4" = c("a day", "two days", "ten days"))
+  sprintf(word, limits[[as.character(code)]][if (step < 2700) 1L else if (step < 43200) 2L else 3L])
+}
 
 .quality_flags <- c("Good", "Estimated", "Suspect", "Rejected")
 
 # Each reading's flag: 1 good, 2 estimated, 3 suspect, 4 rejected, NA none. It is the worse of the
-# EA's and reach.io's, whose checks are set for 15-minute data and are left out at other steps.
+# EA's and reach.io's, whose checks have limits for steps up to a day.
 .quality_of <- function(data, step, parameter) {
   quality <- if (is.null(data$quality)) rep(NA_character_, nrow(data)) else data$quality
   theirs <- match(quality, .quality_flags)
@@ -32,7 +41,7 @@
   out <- data.frame(time = data$time, value = data$value, flag = theirs, code = 0L)
   out$flag[!is.finite(out$value)] <- NA
   coded <- any(!is.na(quality))
-  if (step != 900) return(structure(out, coded = coded, checked = FALSE))
+  if (step > 86400) return(structure(out, coded = coded, checked = FALSE, step = step))
   type <- c(flow = "Q", level = "H", rainfall = "P")[[parameter]]
   # Its warnings are of gaps, which the report has already told, and that its limits may change.
   got <- as.data.frame(suppressWarnings(suppressMessages(reach.io::promote_to_silver(
@@ -44,7 +53,7 @@
   out$code <- ifelse(is.na(code), 0L, as.integer(code))
   own <- got$qc_flag[at]
   out$flag <- ifelse(is.na(own), out$flag, pmax(out$flag, own))
-  structure(out, coded = coded, checked = TRUE)
+  structure(out, coded = coded, checked = TRUE, step = step)
 }
 
 # The spells that the checks marked: a row for each kind.
@@ -55,7 +64,7 @@
   day <- function(t) format(t, "%Y-%m-%d", tz = "UTC")
   do.call(rbind, lapply(kinds, function(k) {
     at <- q$time[q$code == k]
-    data.frame(record = record, found = .quality_words[[record]][[as.character(k)]],
+    data.frame(record = record, found = .quality_word(record, k, attr(q, "step")),
                spells = sum(runs$values == k), readings = length(at), first = day(min(at)),
                last = day(max(at)))
   }))
@@ -74,7 +83,7 @@
     if (any(failed)) stats::setNames(unlist(q[failed]), paste(g$name, names(q)[failed], "checks")),
     unlist(lapply(names(q)[!failed], function(p) {
       if (!attr(q[[p]], "checked")) {
-        stats::setNames("the spike and drop checks are set for 15-minute data",
+        stats::setNames("the spike and drop checks need readings at least daily",
                         paste(g$name, p, "checks"))
       }
     })))
@@ -139,6 +148,7 @@
   coded <- vapply(q, attr, logical(1), "coded")
   checked <- vapply(q, attr, logical(1), "checked")
   if (!any(coded | checked)) return(NULL)
+  daily <- checked & vapply(q, attr, numeric(1), "step") >= 43200
   marked <- share > 0
   said <- if (any(marked)) {
     paste0(.capital(.and(sprintf("%s of the %s", .small_pct(share[marked]), names(q)[marked]))),
@@ -149,6 +159,9 @@
   }
   c(list(reach.utils::report_text(paste0(said, if (!any(coded)) {
     " The readings came with no quality codes."
+  }, if (any(daily)) {
+    paste0(" The ", .and(names(q)[daily]), if (sum(daily) > 1L) " are" else " is",
+           " daily, which hides most faults that last under a day.")
   }))),
   if (!is.null(spells)) {
     spells$record <- .capital(spells$record)

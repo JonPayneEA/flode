@@ -361,8 +361,12 @@
 }
 
 # Whether two curves read back from a record differ, by check_flow_record()'s own tolerance at more than
-# `most` of the levels both cover, and by how much the second gives more flow at the middle one.
+# `most` of the levels both cover, and by how much the second gives more flow at the middle one. A
+# curve at a single level, as a stuck gauge leaves, has nothing to compare.
 .rating_apart <- function(old, new, most = 0.05) {
+  if (length(unique(old$stage_m[is.finite(old$stage_m) & is.finite(old$discharge_cms)])) < 2L) {
+    return(list(differ = FALSE, change = NA_real_))
+  }
   before <- stats::approx(old$stage_m, old$discharge_cms, new$stage_m, ties = "mean")$y
   both <- is.finite(before) & before > 0
   apart <- abs(new$discharge_cms - before) > pmax(0.01 * before, 0.002)

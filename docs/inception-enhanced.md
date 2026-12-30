@@ -43,7 +43,7 @@ the report has already loaded. With the clock put right, the largest hour of cat
 
 | Section | Question | Existing tool | Needs |
 |---|---|---|---|
-| Each record | Are there spikes, flat runs or sudden drops? | `reach.io::promote_to_silver()`, shown with `reach.viz::plot_qc_heatmap()` | 15-minute data |
+| Each record | Are there spikes, flat runs or sudden drops? | `reach.io::promote_to_silver()`, shown with `reach.viz::plot_qc_heatmap()` | Readings at least daily |
 | Each river gauge | Are the doubtful readings at the peaks? | `reach.forcing::flow_quality()` | Quality codes |
 | Each rain gauge | Is its clock right? | `reach.forcing::clock_check()` | Two or more gauges |
 | Each rain gauge | Does its catch jump? | `reach.forcing::ratio_checks()` | 10 years |
@@ -108,8 +108,8 @@ No new method goes in `flode`. Where a tool lacks something, it is changed in th
 - **QMED from descriptors.** The 2008 equation needs `BFIHOST`; `BFIHOST19` is a different quantity and is
   not swapped in. The 2025 equation needs `SAAR9120`, `FARL2015` and `BFIHOST19SCALED`, and is not
   meant to be used without donor sites. Shown as a cross-check only.
-- **Hourly and daily flow and level.** The spike and drop limits are set for 15-minute data. Until the
-  others are tested, those records are marked "not checked".
+- **Daily flow and level.** The checks run on them, but daily readings hide most faults that last under a
+  day.
 
 ## Tried so far
 
