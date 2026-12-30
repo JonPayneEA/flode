@@ -7,7 +7,7 @@
 flode_banner(art = TRUE)
 }
 \arguments{
-\item{art}{\code{TRUE} for any of the drawings, a number from 1 to 10 for that one, \code{FALSE} for none.}
+\item{art}{\code{TRUE} for any of the drawings, a number from 1 to 11 for that one, \code{FALSE} for none.}
 }
 \value{
 The lines printed, invisibly.
@@ -19,13 +19,13 @@ attached package. Useful at the top of a bug report.
 }
 \details{
 At startup the drawing is for a person at a console. A script or a log gets the versions alone.
-There are ten drawings, and each load shows one of them, picked by the clock and not by R's random
+There are eleven drawings, and each load shows one of them, picked by the clock and not by R's random
 numbers. \code{options(flode.banner = 3)} always shows the third, and \code{FALSE} none.
 \code{options(flode.quiet = TRUE)} leaves everything out.
 }
 \examples{
 flode_banner()
-flode_banner(art = 3)
+flode_banner(art = 11)
 }
 \seealso{
 \code{\link[=flode_versions]{flode_versions()}}, \code{\link[=flode_conflicts]{flode_conflicts()}}

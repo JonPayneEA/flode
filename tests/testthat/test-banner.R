@@ -22,13 +22,16 @@ test_that("every drawing fits, in blocks the console's font has, and its words a
   # Dark blue and grey could not be read on a dark theme.
   withr::local_options(cli.num_colors = 256L)
   logos <- .flode_logos()
-  expect_length(logos, 10L)
+  expect_length(logos, 11L)
   for (k in seq_along(logos)) {
     art <- .flode_art(k, utf8 = TRUE)
     expect_true(all(cli::ansi_nchar(art, "width") <= 79), label = names(logos)[k])
-    expect_false(any(grepl("[{}]", art)))
+    expect_false(any(grepl("[]{}@]", cli::ansi_strip(art))))
     tagline <- grep("Flood forecasting", art, value = TRUE)
     expect_length(tagline, 1L)
+    # Colours take no room, so the plain drawing is as wide.
+    expect_identical(cli::ansi_nchar(art, "width"),
+                     nchar(cli::ansi_strip(.flode_art(k, utf8 = FALSE))))
     expect_match(tagline, "Flood forecasting, from raw gauge data to a calibrated model")
     # No colour is started and still on when the words begin.
     expect_no_match(tagline, "\033\\[(3[0-8]|9[0-7])[0-9;]*m[^\033]*Flood")
@@ -84,6 +87,6 @@ test_that("only a package attached before is hidden, and only by a different fun
 test_that("flode_banner() prints what it returns", {
   expect_output(lines <- flode_banner(art = FALSE), "reach.hydro")
   expect_type(lines, "character")
-  expect_error(flode_banner(art = "yes"), "TRUE, FALSE or a number from 1 to 10")
-  expect_error(flode_banner(art = 11), "from 1 to 10")
+  expect_error(flode_banner(art = "yes"), "TRUE, FALSE or a number from 1 to 11")
+  expect_error(flode_banner(art = 12), "from 1 to 11")
 })

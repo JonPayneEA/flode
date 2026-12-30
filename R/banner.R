@@ -7,7 +7,7 @@
 # Created: 2026-12-30
 # Tier: 1
 # Inputs: the installed sub-packages and what is attached
-# Modified: 2026-12-30 - ten solid drawings, as the thin one did not show on a dark theme
+# Modified: 2026-12-30 - eleven solid drawings, as the thin one did not show on a dark theme
 # Outputs: lines of text
 # Dependencies: cli
 # =============================================================================
@@ -19,17 +19,17 @@
 #' attached package. Useful at the top of a bug report.
 #'
 #' At startup the drawing is for a person at a console. A script or a log gets the versions alone.
-#' There are ten drawings, and each load shows one of them, picked by the clock and not by R's random
+#' There are eleven drawings, and each load shows one of them, picked by the clock and not by R's random
 #' numbers. `options(flode.banner = 3)` always shows the third, and `FALSE` none.
 #' `options(flode.quiet = TRUE)` leaves everything out.
 #'
-#' @param art `TRUE` for any of the drawings, a number from 1 to 10 for that one, `FALSE` for none.
+#' @param art `TRUE` for any of the drawings, a number from 1 to 11 for that one, `FALSE` for none.
 #' @return The lines printed, invisibly.
 #' @seealso [flode_versions()], [flode_conflicts()]
 #' @export
 #' @examples
 #' flode_banner()
-#' flode_banner(art = 3)
+#' flode_banner(art = 11)
 flode_banner <- function(art = TRUE) {
   n <- length(.flode_logos())
   .check(isTRUE(art) || isFALSE(art) || (is.numeric(art) && length(art) == 1L && art %in% seq_len(n)),
@@ -39,8 +39,8 @@ flode_banner <- function(art = TRUE) {
   invisible(lines)
 }
 
-# The drawings, as a named list of lines. In the file `{` and `}` go round what is cyan. The rest takes
-# the console's own text colour, which shows on a dark theme and on a light one.
+# The drawings, as a named list of lines. In the file `{}` goes round what is cyan, `[]` yellow and `@@`
+# green. The rest takes the console's own text colour, which shows on a dark theme and on a light one.
 .flode_logos <- function() {
   lines <- readLines(system.file("banner", "logos.txt", package = "flode"), encoding = "UTF-8",
                      warn = FALSE)
@@ -62,13 +62,19 @@ flode_banner <- function(art = TRUE) {
   if (!utf8) {
     plain <- c("\u2588" = "#", "\u2580" = "^", "\u2584" = "_", "\u2591" = ":", "\u2592" = "%",
                "\u2550" = "=", "\u2551" = "|", "\u2500" = "-", "\u2502" = "|", "\u251c" = "+",
-               "\u2534" = "+", "\u2554" = "+", "\u2557" = "+", "\u255a" = "+", "\u255d" = "+")
+               "\u2534" = "+", "\u2554" = "+", "\u2557" = "+", "\u255a" = "+", "\u255d" = "+",
+               "\u00b0" = "o")
     for (k in names(plain)) lines <- gsub(k, plain[[k]], lines, fixed = TRUE)
   }
-  cyan <- regmatches(lines, gregexpr("[{][^}]*[}]", lines))
-  regmatches(lines, gregexpr("[{][^}]*[}]", lines)) <- lapply(cyan, function(x) {
-    as.character(cli::col_cyan(gsub("[{}]", "", x)))
-  })
+  colours <- list("[{][^}]*[}]" = cli::col_cyan, "@[^@]*@" = cli::col_green,
+                  "\\[[^]\033]*\\]" = cli::col_yellow)
+  # Yellow comes first: the codes of the others hold a square bracket.
+  for (pattern in rev(names(colours))) {
+    at <- gregexpr(pattern, lines)
+    regmatches(lines, at) <- lapply(regmatches(lines, at), function(x) {
+      as.character(colours[[pattern]](substr(x, 2L, nchar(x) - 1L)))
+    })
+  }
   ifelse(nzchar(lines), paste0(" ", lines), lines)
 }
 
