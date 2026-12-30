@@ -1,7 +1,7 @@
 # Design: an enhanced inception report
 
-**Status: step 1 is built (`flode` 0.5.0): the rain gauge checks, the decisions and the opening table. The
-rest is a proposal.** [inception.md](inception.md) describes the report as it is.
+**Status: steps 1 and 2 are built (`flode` 0.6.0): the rain gauge checks, the decisions, the opening page,
+the water balance and how the catchment behaves. The rest is a proposal.** [inception.md](inception.md) describes the report as it is.
 
 Before step 1 the report only described the data. It said how full each record is, where the gaps are and
 what the weights come to, and left "is it suitable?" as a prompt. Flode already has the tools to answer that.
@@ -34,8 +34,8 @@ the report has already loaded. With the clock put right, the largest hour of cat
 
 | Suggestion | When |
 |---|---|
-| Fix first | A fault that spoils the model if left: a clock out of step, or a balance that cannot close with the record as the likely cause |
-| Check first | A flag that needs a person: a dry spell the neighbours did not have, a step in the catch, a rating that disagrees with its gaugings, doubtful readings at the peaks |
+| Fix first | A fault that spoils the model if left: a clock out of step, where the checks know the fix |
+| Check first | A flag that needs a person: a balance that does not close, a dry spell the neighbours did not have, a step in the catch, a rating that disagrees with its gaugings, doubtful readings at the peaks |
 | Usable | No check found a fault |
 
 "Usable" means that nothing was found, not that the record is right. A check that could not run is named.
@@ -68,7 +68,7 @@ rain_gauges:
      leave_out: [["2011-09-28", "2012-01-02"]]}
 ```
 
-- `shift_hours` moves the record. `leave_out: true` drops the gauge; dates blank those days, and the
+- `shift_hours` moves the record, and `local_time` puts a logger that keeps summer time in GMT. `leave_out: true` drops the gauge; dates blank those days, and the
   other gauges' weights are scaled up over them.
 - `reason` is required, and is printed on the front page.
 - The report shows the catchment rain before and after, and uses the second everywhere, PDM files
@@ -123,7 +123,7 @@ On the practice catchment, from the data the report already holds:
 | Recessions | Closest to an exponential store | under 1 s |
 | Gauging checks | One gauging off the curve | under 1 s |
 
-Step 1 has been run on real gauges: see [inception.md](inception.md). `flow_quality()`, `gauge_influence()`,
+Steps 1 and 2 have been run on real gauges: see [inception.md](inception.md). `flow_quality()`, `gauge_influence()`,
 `check_flow_record()` and the flood frequency tools have not been tried on the report's data.
 
 ## Building it
@@ -132,7 +132,7 @@ Each step is useful by itself.
 
 1. **Rain gauges, decisions and the front page.** Built. Clock, step, agreement and response; `shift_hours` and
    `leave_out`; the suggestions. It catches the costliest fault.
-2. **Water balance and how the catchment behaves.** Two new sections and the five answers.
+2. **Water balance and how the catchment behaves.** Built. Two new sections and the five answers.
 3. **Flow, floods and ratings.** Quality checks, flood frequency and gauging checks.
 4. **The drafted approach**, and the settings for `run_catchment()`.
 

@@ -313,9 +313,7 @@
   hourly <- .hourly_rain(rain$rain, rain$time, rain$step)
   each <- lapply(rivers, function(g) {
     if (is.null(g$flow$data)) return(NULL)
-    d <- g$flow$data[is.finite(g$flow$data$value), ]
-    mean_flow <- tapply(d$value, as.numeric(d$time) %/% 3600, mean)
-    flow <- as.numeric(mean_flow[as.character(as.numeric(hourly$time) %/% 3600)])
+    flow <- .hourly_flow(g$flow$data, hourly$time)
     tryCatch(reach.forcing::gauge_response(hourly$rain, flow, time = hourly$time)$summary,
              error = function(e) conditionMessage(e))
   })

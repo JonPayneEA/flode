@@ -10,7 +10,8 @@ inception_report(folder)
 \item{folder}{A catchment's folder holding \code{inception.yml}.}
 }
 \value{
-A \code{flode_inception} list, invisibly: \code{records} (every record, with what the checks suggest
+A \code{flode_inception} list, invisibly: \code{verdict} and \code{answers} (what the report opens with),
+\code{records} (every record, with what the checks suggest
 and why), \code{checks} (each rain gauge's, as recorded and as used), \code{decisions}, \code{rain_change} (the
 catchment rain before and after them), \code{gauge_response}, \code{coverage}, \code{gaps}, \code{crossings}, \code{descriptors},
 \code{annual_rain}, \code{weights} (a \link[reach.basin:FlodeGaugeWeights]{reach.basin::FlodeGaugeWeights}, or \code{NULL}), \code{catchment_rain} (a
@@ -19,7 +20,8 @@ gauge with a boundary of its own: a table, and a list by gauge), \code{limb_join
 \code{comparison} (a list by gauge of
 \code{\link[reach.rate:compare_rated_flow]{reach.rate::compare_rated_flow()}}'s results), \code{rating_differences}, \code{gauged}, \code{radar},
 \code{river_radar}, \code{evaporation} (a table by area and water year), \code{evaporation_series} (a list by
-area, each a data frame of \code{time} and \code{evaporation_mm}),
+area, each a data frame of \code{time} and \code{evaporation_mm}), \code{water_balance} (by river gauge and water
+year), \code{behaviour} (a row for each river gauge: response, baseflow, flow duration and recessions),
 \code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
 web page, your words and the Word draft). Anything not worked out is \code{NULL}.
@@ -108,6 +110,11 @@ and its own rain, which is what its PDM needs. Its SAAR is \code{catchment_saar}
 its FEH descriptors. A gauge without a boundary has only the whole catchment's rain, and the
 report says so. With one river gauge, its boundary serves for the whole catchment if no other
 is given. A boundary more than 10\% from the descriptors' AREA is flagged.
+
+\strong{Balance and behaviour.} Each river gauge with rain, evaporation and an area has a water balance, by
+\code{\link[reach.forcing:balance_diagnosis]{reach.forcing::balance_diagnosis()}}, and one that does not close is flagged with what could be
+behind it. Each with hourly rain and flow has its response time, baseflow, flow duration curve and
+recessions.
 
 \strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it, made afresh
 each time; any Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,

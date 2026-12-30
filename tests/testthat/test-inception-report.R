@@ -68,8 +68,9 @@ test_that("a full set of files gives the answers worked by hand", {
   # Q = h, and the flow is the level.
   expect_equal(x$comparison$Bridge$summary$largest_difference, c(0, 0))
   expect_length(x$flags, 0)
-  # Rain that never varies has no floods to set the gauges against.
-  expect_named(x$left_out, "Bridge against the rain gauges")
+  # Rain that never varies has no floods to set the gauges against, and no response to find.
+  expect_named(x$left_out, c("Bridge against the rain gauges", "Bridge behaviour",
+                             "Bridge water balance"))
   expect_null(x$draft)
 
   weights <- data.table::fread(file.path(folder, "inception", "tables", "gauge_weights.csv"))
@@ -133,6 +134,7 @@ test_that("sections with nothing to work on are left out, with why", {
   x <- run(folder)
   expect_identical(x$left_out, c("0123 level" = "none there",
                                  "Rain" = "no rain_gauges in inception.yml",
+                                 "0123 behaviour" = "no rain", "0123 water balance" = "no rain",
                                  "0123 rating" = "no ratings_file or rating_limbs"))
   expect_null(x$weights)
   expect_null(x$catchment_rain)
