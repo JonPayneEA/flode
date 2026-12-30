@@ -138,7 +138,7 @@ test_that("sections with nothing to work on are left out, with why", {
     "0123 flow checks" = "the spike and drop checks are set for 15-minute data",
     "Rain" = "no rain_gauges in inception.yml", "0123 behaviour" = "no rain",
     "0123 flood frequency" = "1 full water year of flow, and it takes 4",
-    "0123 water balance" = "no rain", "0123 rating" = "no ratings_file or rating_limbs",
+    "0123 water balance" = "no rain", "0123 draft approach" = "no rain", "0123 rating" = "no ratings_file or rating_limbs",
     "0123 rating in the record" = "it needs both flow and level"))
   expect_null(x$weights)
   expect_null(x$catchment_rain)

@@ -134,6 +134,7 @@ flowchart LR
 | Function | What it does |
 |---|---|
 | `inception_report()` | The inception report that opens a PDM build, as a web page with your words in it: gauge profiles, rain, weights and ratings |
+| `use_inception()` | Gives the settings the inception report drafted to `run_catchment()`, keeping any you have set |
 | `run_catchment()` | Run a catchment from its folder: rating, rain, checks, calibration and the rest, stopping where you must read or decide |
 | `flode_use_project()` | Scaffold a project with `reach.utils::create_project()` and a starter script for a chosen workflow |
 | `flode_workflows()` / `flode_workflow()` | List the example workflows, or print one (optionally as Mermaid) |

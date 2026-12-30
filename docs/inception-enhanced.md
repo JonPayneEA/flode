@@ -1,6 +1,6 @@
 # Design: an enhanced inception report
 
-**Status: steps 1 to 3 are built (`flode` 0.7.0). Step 4, the drafted approach, is a proposal.** [inception.md](inception.md) describes the report as it is.
+**Status: all four steps are built (`flode` 0.8.0).** [inception.md](inception.md) describes the report as it is.
 
 Before step 1 the report only described the data. It said how full each record is, where the gaps are and
 what the weights come to, and left "is it suitable?" as a prompt. Flode already has the tools to answer that.
@@ -75,15 +75,18 @@ rain_gauges:
 
 ### 4. A drafted approach
 
-The "Proposed approach" section is a table to fill in today. It would come filled in, to edit:
+The "Proposed approach" section was only a table to fill in. For each river gauge it now has a draft:
 
 - the gauges and weights to use, with the decisions made;
-- calibration and check periods in whole water years, by the rules of `reach.hydro::suggest_windows()`;
+- calibration and check periods in whole water years, by the rules of `reach.hydro::suggest_windows()`
+  (`plan_windows()` applies them to series in memory);
 - the events to calibrate on, and those set aside with the reason;
 - hints for the PDM: response time, baseflow, and the groundwater store the recessions point to.
 
-On request it writes the same settings to `rain.yml` and `site.yml`, so that `run_catchment()` starts
-from what the inception found. It shows what would change and never overwrites a value you have set.
+`use_inception()` writes the same settings to `rain.yml`, `rating.yml` and `site.yml`, so that
+`run_catchment()` starts from what the inception found. It shows what would change and never overwrites a
+value you have set. `rain.yml` has no place for a clock put right or a spell left out, so the rain is
+handed over as files with the decisions already made.
 
 ## Where the line is
 
@@ -122,7 +125,7 @@ On the practice catchment, from the data the report already holds:
 | Recessions | Closest to an exponential store | under 1 s |
 | Gauging checks | One gauging off the curve | under 1 s |
 
-Steps 1 to 3 have been run on real gauges: see [inception.md](inception.md). The flood
+All four have been run on real gauges: see [inception.md](inception.md). The flood
 frequency has been tried on made-up floods only, and `gauge_influence()` not at all.
 
 ## Building it
@@ -133,7 +136,7 @@ Each step is useful by itself.
    `leave_out`; the suggestions. It catches the costliest fault.
 2. **Water balance and how the catchment behaves.** Built. Two new sections and the five answers.
 3. **Flow, floods and ratings.** Built. Quality checks, flood frequency and gauging checks.
-4. **The drafted approach**, and the settings for `run_catchment()`.
+4. **The drafted approach**, and the settings for `run_catchment()`. Built.
 
 Each test plants a fault of known size and checks that the report finds it, and that a clean catchment
 raises no flag. Each step is run on real gauges before it is called done, to count the false alarms.

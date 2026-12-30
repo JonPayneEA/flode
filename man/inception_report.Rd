@@ -24,7 +24,8 @@ area, each a data frame of \code{time} and \code{evaporation_mm}), \code{water_b
 year), \code{behaviour} (a row for each river gauge: response, baseflow, flow duration and recessions),
 \code{marked} (what the checks marked in each record), \code{floods} (each flood, whether to calibrate on it,
 and what \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}} flagged), \code{annual_floods}, \code{flood_frequency},
-\code{rating_changes}, \code{gauging_checks},
+\code{rating_changes}, \code{gauging_checks}, \code{approach} (the drafted approach: \code{table}, \code{windows}, and what
+\code{\link[=use_inception]{use_inception()}} hands over),
 \code{model_scores}, \code{model_peaks}, \code{events}, \code{left_out} (what is left out, each
 with why), \code{flags}, and \code{report}, \code{words} and \code{draft} (the paths of the
 web page, your words and the Word draft). Anything not worked out is \code{NULL}.
@@ -126,6 +127,10 @@ every year of flow there is: \code{flow_file}'s, or the EA's daily highest flow.
 archive's flow is read back by \code{\link[reach.rate:check_flow_record]{reach.rate::check_flow_record()}}, and the spot gaugings are checked
 by \code{\link[reach.rate:validate_gaugings]{reach.rate::validate_gaugings()}}. Nothing is changed or left out of the PDM files for a flag.
 
+\strong{The approach.} For each river gauge the report drafts the rain gauges and weights to use, the years to
+calibrate and check on, by \code{\link[reach.hydro:plan_windows]{reach.hydro::plan_windows()}}, the floods, and what the PDM's stores
+should do. \code{\link[=use_inception]{use_inception()}} gives the same settings to \code{\link[=run_catchment]{run_catchment()}}.
+
 \strong{What is left.} \verb{inception/} holds \code{report.html}, one file with every chart in it, made afresh
 each time; any Word drafts; \code{report.md} and \code{summary.md}; each table as a CSV in \verb{tables/}; and,
 in \verb{pdm/}, each gauge's flow and level, the catchment rain and the evaporation in the layout PDM for PCs reads,
@@ -145,5 +150,5 @@ x
 }
 }
 \seealso{
-\code{\link[=new_catchment]{new_catchment()}}; \code{\link[=run_catchment]{run_catchment()}} for the modelling that follows.
+\code{\link[=new_catchment]{new_catchment()}}; \code{\link[=use_inception]{use_inception()}} and \code{\link[=run_catchment]{run_catchment()}} for the modelling that follows.
 }
