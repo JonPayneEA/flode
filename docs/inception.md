@@ -82,8 +82,9 @@ flagged only where it matters:
 - its flow is below zero, or stuck at the top of its range;
 - a rain gauge has a burst with no rain either side, or a fifth of its readings are doubted by the EA.
 
-The spike and drop checks are for 15-minute data. At other steps only the EA's codes are used, and the report
-says so.
+The checks run on 15-minute, hourly and daily records, with limits for each. Daily readings hide most faults
+that last under a day, and a short upward spike can't be told from a flood, so the report says when it had only
+daily data to go on. At a step longer than a day only the EA's codes are used, and the report says so.
 
 **Floods.** Each flood is marked as fit to calibrate on or set aside, with the reason: a doubtful peak or rise,
 missing flow or rain, more flow than rain, or a small rise on a large baseflow. If five or more of the ten

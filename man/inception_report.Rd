@@ -122,7 +122,7 @@ is given. A boundary more than 10\% from the descriptors' AREA is flagged.
 behind it. Each with hourly rain and flow has its response time, baseflow, flow duration curve and
 recessions.
 
-\strong{Quality, floods and the rating.} 15-minute flow, level and rain go through
+\strong{Quality, floods and the rating.} Flow, level and rain at steps up to a day go through
 \code{\link[reach.io:promote_to_silver]{reach.io::promote_to_silver()}}, beside the EA's own quality codes. A flood whose peak or rise is
 doubted is set aside by \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}. QMED and how rare each flood is come from
 every year of flow there is: \code{flow_file}'s, or the EA's daily highest flow. The rating behind the

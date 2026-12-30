@@ -16,7 +16,9 @@ hours <- as.POSIXct("2010-10-01 09:00:00", tz = "UTC") + 3600 * (0:8759)
 # A catchment 10 km square. Gauge A is at x = 2 km and B at 6 km, so the line between their polygons
 # is at 4 km: weights 0.4 and 0.6. Rain is 0.1 mm an hour at A and 0.2 at B.
 # `gauge` adds to the river gauge.
-make_catchment <- function(settings = list(), gauge = list(), a = 0.1, b = 0.2, level = 0.5,
+# A river that never moves is a stuck gauge to the checks, so this one rises by 20 mm over the year.
+moving <- function(x) x + seq(0, 0.02, length.out = 8760)
+make_catchment <- function(settings = list(), gauge = list(), a = 0.1, b = 0.2, level = moving(0.5),
                            flow = level, env = parent.frame()) {
   folder <- file.path(withr::local_tempdir(.local_envir = env), "Test_Brook")
   dir.create(file.path(folder, "data"), recursive = TRUE)
@@ -68,9 +70,9 @@ test_that("a full set of files gives the answers worked by hand", {
   # Q = h, and the flow is the level.
   expect_equal(x$comparison$Bridge$summary$largest_difference, c(0, 0))
   expect_length(x$flags, 0)
-  # Rain that never varies has no floods to set the gauges against, and no response to find. The
-  # spike checks want 15-minute data, and one year of flow gives no QMED.
-  expect_named(x$left_out, c("Bridge flow checks", "Bridge level checks", "Bridge against the rain gauges", "Bridge behaviour",
+  # Rain that never varies has no floods to set the gauges against, and no response to find. One
+  # year of flow gives no QMED.
+  expect_named(x$left_out, c("Bridge against the rain gauges", "Bridge recessions",
                              "Bridge flood frequency", "Bridge water balance"))
   expect_null(x$draft)
 
@@ -89,9 +91,16 @@ test_that("a full set of files gives the answers worked by hand", {
   expect_output(print(x), "Test_Brook.*Nothing was flagged.*Report: ")
 })
 
+test_that("an hourly gauge that never moves is flagged as stuck", {
+  x <- run(make_catchment(level = 0.5))
+  expect_identical(x$flags, "Bridge: 100% of its flow is marked as doubtful.")
+  expect_true("Stuck on one value for two days" %in% x$marked$found)
+})
+
 test_that("what is wrong with the data is flagged, and nothing stops", {
   level <- rep(0.5, 8760)
   level[1:876] <- 2.5                       # a tenth is above the rating
+  level <- moving(level)
   flow <- level
   flow[4381:8760] <- NA                     # half the year
   a <- rep(0.1, 8760)
@@ -135,7 +144,6 @@ test_that("sections with nothing to work on are left out, with why", {
   x <- run(folder)
   expect_identical(x$left_out, c(
     "0123 level" = "none there",
-    "0123 flow checks" = "the spike and drop checks are set for 15-minute data",
     "Rain" = "no rain_gauges in inception.yml", "0123 behaviour" = "no rain",
     "0123 flood frequency" = "1 full water year of flow, and it takes 4",
     "0123 water balance" = "no rain", "0123 draft approach" = "no rain", "0123 rating" = "no ratings_file or rating_limbs",
@@ -589,7 +597,9 @@ evaporation_export <- function(value, id = NULL) {
 }
 
 test_that("a day's evaporation starts at HYRAD's time and is spread evenly", {
-  folder <- make_catchment(list(evaporation_file = "pe.csv"))
+  # A stuck river, which has no floods or water balance to flag.
+  stuck <- "Bridge: 100% of its flow is marked as doubtful."
+  folder <- make_catchment(list(evaporation_file = "pe.csv"), level = 0.5)
   file <- file.path(folder, "data", "pe.csv")
   value <- rep(2, 366)
   value[1:2] <- c(0.96, 4.8)
@@ -603,7 +613,7 @@ test_that("a day's evaporation starts at HYRAD's time and is spread evenly", {
   expect_equal(x$evaporation$evaporation_mm, rep(5.4 + 2 * (363 + 9 / 24), 2))
   expect_equal(x$evaporation$rain_mm, rep(365 * 24 * 0.16, 2), tolerance = 1e-6)
   expect_equal(x$evaporation$days, c(365, 365))
-  expect_length(x$flags, 0)
+  expect_identical(x$flags, stuck)
   pdm <- data.table::fread(file.path(folder, "inception", "pdm", "evaporation.csv"))
   expect_named(pdm, c("year", "month", "day", "hour", "minute", "second", "evaporation"))
   expect_equal(nrow(pdm), 365 * 96)
@@ -615,7 +625,7 @@ test_that("a day's evaporation starts at HYRAD's time and is spread evenly", {
   writeLines(evaporation_export(value), file)
   x <- run(folder)
   expect_equal(x$evaporation$days, c(363, 363))
-  expect_match(x$flags, "Whole catchment: the evaporation lacks 1 day")
+  expect_match(setdiff(x$flags, stuck), "Whole catchment: the evaporation lacks 1 day")
   expect_equal(sum(is.na(x$evaporation_series[[1]]$evaporation_mm)), 96)
 
   writeLines(sub("evaporation(mmpday)", "rainfall(mm)", evaporation_export(2), fixed = TRUE), file)
@@ -691,6 +701,15 @@ test_that("the Thiessen areas are written as shapefiles", {
   expect_equal(shape$weight, c(0.4, 0.6))
 })
 
+test_that("a level stuck beside a flow that moves does not stop the report", {
+  x <- run(make_catchment(level = 0.5, flow = moving(0.5)))
+  expect_true(file.exists(x$report))
+  expect_identical(x$marked$found, "Stuck on one value for two days")
+  one <- data.frame(stage_m = 0.5, discharge_cms = 2)
+  two <- data.frame(stage_m = c(0.4, 0.6), discharge_cms = c(1, 3))
+  expect_false(.rating_apart(one, two)$differ)
+})
+
 test_that("a series can be a CSV that WISKI exports", {
   folder <- make_catchment()
   writeLines(c("Station Number,0123", rep("Detail,---", 14),
@@ -751,7 +770,7 @@ test_that("the largest events are listed and the record around each asked for", 
   x <- run(folder)
   # Mill has none in the table, so it gets the peaks of its own record.
   expect_equal(x$events$value[x$events$site_id == "0123"], c(9, 7))
-  expect_equal(unique(x$events$value[x$events$site_id == "0456"]), 0.5)
+  expect_equal(max(x$events$value[x$events$site_id == "0456"]), 0.52)
   expect_identical(x$left_out[["Mill performance events"]], "performance_file has none for it")
   expect_equal(asked, list(c(9, 7), 24, "events"))
   expect_match(paste(readLines(x$report, warn = FALSE), collapse = ""),
