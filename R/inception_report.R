@@ -141,7 +141,8 @@
 #'   `rating_changes`, `gauging_checks`, `approach` (the drafted approach: `table`, `windows`, and what
 #'   [use_inception()] hands over),
 #'   `model_scores`, `model_peaks` (with the grade of each), `model_grades` (the share of each model's peaks
-#'   that meet the performance standards), `events`, `left_out` (what is left out, each
+#'   that meet the performance standards), `model_crossings` and `model_crossing_grades` (the same for the
+#'   time each threshold was crossed), `events`, `left_out` (what is left out, each
 #'   with why), `flags`, and `report`, `words` and `draft` (the paths of the
 #'   web page, your words and the Word draft). Anything not worked out is `NULL`.
 #' @seealso [new_catchment()]; [use_inception()] and [run_catchment()] for the modelling that follows.
@@ -269,6 +270,8 @@ inception_report <- function(folder) {
     approach = parts$approach$table, windows = parts$approach$windows,
     model_scores = .bind(models, "scores"),
     model_peaks = .bind(models, "peaks"), model_grades = .bind(models, "grades"),
+    model_crossings = .bind(models, "crossings"),
+    model_crossing_grades = .bind(models, "crossing_grades"),
     largest_events = .bind(profiles, "events"))
   exported <- .inception_exports(rivers, catchment, own$rain, parts$evaporation$files, events, s)
 
@@ -331,7 +334,9 @@ inception_report <- function(folder) {
          rating_changes = tables$rating_changes, gauging_checks = tables$gauging_checks,
          approach = parts$approach[c("table", "windows", "hand_over")],
          model_scores = tables$model_scores,
-         model_peaks = tables$model_peaks, model_grades = tables$model_grades, events = tables$largest_events, left_out = left_out,
+         model_peaks = tables$model_peaks, model_grades = tables$model_grades,
+         model_crossings = tables$model_crossings,
+         model_crossing_grades = tables$model_crossing_grades, events = tables$largest_events, left_out = left_out,
          flags = flags, report = report,
          words = words_file, draft = draft),
     class = "flode_inception", name = name, folder = folder)
