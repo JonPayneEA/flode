@@ -256,7 +256,7 @@ name it in `word_template`.
 | Water balance | Rain, flow and evaporation by water year, against what is possible, with what could be behind a gap | Say whether to trust it |
 | How the catchment behaves | Response time, baseflow, flow duration, how the flow falls in dry weather | Say what it means for the model |
 | Floods | Which floods to calibrate on, QMED, and how rare each threshold is | Say which to use |
-| Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |
+| Existing forecast models | The models named, and each one's fit and flood peaks against its gauge, graded by the performance standards | How they join up, how each was made, what performance testing and duty officers say |
 | Rating review | The rating in use and the one in WISKI, with spot gaugings and thresholds, whether the limbs meet, rated against archived flow | How each was developed, hydraulics, water balance |
 | Proposed approach | A draft for each PDM: its rain, years, floods and stores | Say what to do, and the risks |
 
@@ -311,8 +311,26 @@ level it simulated and the gauge it forecasts, the report gives:
 - a chart of the six largest events.
 
 The simulated peak is the highest value within `match_hours` of the observed one. Use `score_from` to
-pass over a warm-up. Nothing here says whether a score is good enough: that is for the team's
-performance standards.
+pass over a warm-up, and `exclude` to leave out bad data or snowmelt, with the reason.
+
+Each peak is graded against the performance standards, for its size, its time and its volume:
+
+| Grade | Peak level | Timing | Peak flow and volume |
+|---|---|---|---|
+| Very High | 100 mm | 15 minutes | 10% |
+| High | 200 mm | 30 minutes | 20% |
+| Moderate | 300 mm | 45 minutes | 30% |
+| Low | 400 mm | 60 minutes | 40% |
+| Very Low | more | more | more |
+
+The report gives the share of peaks that are Moderate or better, and flags a model with under 80%.
+That stops nothing. It looks at the highest `performance_events` peaks, so with 10 of them one peak is
+10%. On hourly data a peak one step out is already Low for time, and the report says so. The time graded
+is the peak's, not that of a threshold crossing. If a project has agreed other limits, put them in
+`performance_standards`, and the report says which were changed.
+
+`run_catchment()` grades the new PDM the same way in `5_diagnostics`, for the calibration and the
+validation years apart.
 
 ## Radar rain from HYRAD
 

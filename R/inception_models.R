@@ -29,7 +29,7 @@
   blocks <- c(blocks, scored$blocks, list(
     .prompt("Give its scores from performance testing, the forecast improvement records and what",
             "the duty officers say.")))
-  list(blocks = blocks, left_out = scored$left_out, scores = scored$scores, peaks = scored$peaks)
+  c(list(blocks = blocks), scored[c("left_out", "scores", "peaks", "grades", "flags")])
 }
 
 .model_scores <- function(m, gauge, s, period) {
@@ -46,12 +46,21 @@
   if (!is.na(m$score_from)) {
     pairs <- pairs[pairs$time >= as.POSIXct(m$score_from, format = "%Y-%m-%d", tz = "UTC"), ]
   }
-  both <- is.finite(pairs$obs) & is.finite(pairs$sim)
+  # The periods left out stay in the record for finding the peaks, which are listed with the reason.
+  excluded <- rep(FALSE, nrow(pairs))
+  for (k in seq_len(NROW(m$exclude))) {
+    excluded <- excluded | (pairs$time >= m$exclude$from[k] & pairs$time <= m$exclude$to[k])
+  }
+  both <- is.finite(pairs$obs) & is.finite(pairs$sim) & !excluded
   if (sum(both) < 2L) return(left("it has no time in common with the gauge's record"))
   fit <- reach.validate::gof_metrics(ifelse(both, pairs$obs, NA), ifelse(both, pairs$sim, NA))
   peaks <- reach.validate::compare_peaks(
     pairs$time, pairs$obs, pairs$sim, n = s$performance_events, window_h = s$match_hours,
     volume_h = if (record == "flow") s$volume_hours)
+  standards <- s$performance_standards
+  peaks <- reach.validate::grade_peaks(peaks, record, standards, m$exclude)
+  grades <- reach.validate::performance_summary(peaks, standards)
+  used <- peaks[is.na(peaks$excluded), ]
   middle <- function(x) if (any(!is.na(x))) stats::median(x, na.rm = TRUE) else NA_real_
   day <- function(t) format(t, "%Y-%m-%d", tz = "UTC")
   scores <- data.frame(
@@ -59,9 +68,56 @@
     to = day(max(pairs$time[both])), steps = sum(both), NSE = fit[["nse"]], KGE = fit[["kge"]],
     # A percentage of a level depends on where its zero is.
     bias_pct = if (record == "flow") fit[["pbias"]] else NA_real_,
-    middle_peak_error = middle(peaks$error), middle_timing_hours = middle(peaks$timing_h))
+    middle_peak_error = middle(used$error), middle_timing_hours = middle(used$timing_h))
   peaks <- cbind(model = m$name, record = record, rank = seq_len(nrow(peaks)), peaks)
-  list(scores = scores, peaks = peaks, blocks = .model_blocks(m, record, scores, peaks, pairs, s))
+  blocks <- .model_blocks(m, record, scores, peaks, pairs, s)
+  if (nrow(grades)) {
+    grades$measure <- .measure_words(grades$measure, record)
+    step <- stats::median(as.numeric(diff(pairs$time), units = "mins"))
+    blocks <- c(blocks, .grade_blocks(peaks, grades, record, standards, step))
+  }
+  short <- grades[!grades$meets, ]
+  list(scores = scores, peaks = peaks, blocks = blocks,
+       grades = if (nrow(grades)) cbind(model = m$name, grades),
+       flags = if (nrow(short)) {
+         sprintf("%s is short of the performance standards: %s, against %g%%.", m$name,
+                 paste(sprintf("%s of %d peaks Moderate or better for %s",
+                               paste0(round(short$moderate_or_better_pct), "%"), short$events,
+                               short$measure), collapse = "; "), standards$share_pct)
+       })
+}
+
+.measure_words <- function(measure, record) {
+  unname(c(size = paste("peak", record), timing = "timing", volume = "volume")[measure])
+}
+
+# Each peak's grades, and how many of each, against the performance standards.
+.grade_blocks <- function(peaks, grades, record, standards, step) {
+  moderate <- standards$limits$timing_min[3L]
+  each <- data.frame(rank = peaks$rank, time = format(peaks$time, "%Y-%m-%d %H:%M", tz = "UTC"),
+                     size = as.character(peaks$peak_grade), timing = as.character(peaks$timing_grade),
+                     volume = as.character(peaks$volume_grade), left_out = peaks$excluded)
+  names(each)[3L] <- paste0("peak_", record)
+  if (record == "level") each$volume <- NULL
+  if (all(is.na(each$left_out))) each$left_out <- NULL
+  grades$moderate_or_better_pct <- round(grades$moderate_or_better_pct)
+  grades$meets <- ifelse(grades$meets, "yes", "no")
+  list(
+    .show(grades, paste0("Against the performance standards: the target is ", standards$share_pct,
+                         "% Moderate or better")),
+    .show(each, "The grade of each peak"),
+    reach.utils::report_note(
+      "The size, time and volume of a peak are graded apart. A model with no peak of its own near",
+      "the observed one is Very Low for timing."),
+    if (step > moderate) {
+      reach.utils::report_note(sprintf(paste(
+        "The two have a value in common every %g minutes, and a Moderate time is within %g. A peak",
+        "one step out can't be Moderate, so the timing reads worse than it may be."), step, moderate))
+    },
+    if (length(standards$changed)) {
+      reach.utils::report_note("This project has changed these limits from the usual:",
+                               paste0(toString(standards$changed), "."))
+    })
 }
 
 .model_blocks <- function(m, record, scores, peaks, pairs, s) {

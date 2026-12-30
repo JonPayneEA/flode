@@ -427,6 +427,48 @@ test_that("a model is scored against its gauge, and one without a file is descri
   expect_match(html, "To write: Say what the model covers")
 })
 
+test_that("a model's peaks are graded, and a period left out is not", {
+  # Peaks of 11 and 21 over a flow of 1. The model is right on the first. On the second it is
+  # 5 hours late and 10 low, 48%.
+  flow <- sim <- rep(1, 8760)
+  flow[2999:3001] <- sim[2999:3001] <- c(6, 11, 6)
+  flow[5999:6001] <- c(10, 21, 10)
+  sim[6004:6006] <- c(5, 11, 5)
+  model <- list(name = "BRIDGE_PDM", gauge = "0123", flow_file = "sim.csv")
+  with_model <- function(...) {
+    folder <- make_catchment(list(models = list(c(model, list(...))), performance_events = 2,
+                                  volume_hours = 6), flow = flow)
+    data.table::fwrite(data.frame(time = format(hours, "%Y-%m-%d %H:%M:%S"), value = sim),
+                       file.path(folder, "data", "sim.csv"))
+    x <- run(folder)
+    x$html <- paste(readLines(x$report, warn = FALSE), collapse = " ")
+    x
+  }
+  x <- with_model()
+  expect_identical(as.character(x$model_peaks$peak_grade), c("Very Low", "Very High"))
+  expect_identical(as.character(x$model_peaks$timing_grade), c("Very Low", "Very High"))
+  expect_identical(x$model_grades$measure, c("peak flow", "timing", "volume"))
+  expect_equal(x$model_grades$moderate_or_better_pct, c(50, 50, 50))
+  expect_match(x$html, "every 60 minutes")
+  expect_match(x$flags, "BRIDGE_PDM is short of .*50% of 2 peaks .* for peak flow", all = FALSE)
+  # The second flood is at step 6000: 5999 hours after 09:00 on 1 October, 8 June.
+  x <- with_model(exclude = list(list(from = "2011-06-01", to = "2011-06-30", reason = "bad data")))
+  expect_identical(x$model_peaks$excluded, c("bad data", NA))
+  expect_equal(x$model_grades$moderate_or_better_pct, c(100, 100, 100))
+  expect_false(any(grepl("short of", x$flags)))
+  expect_equal(x$model_scores$NSE, 1)
+  expect_error(with_model(exclude = list(list(from = "2011-06-01", to = "2011-06-30"))),
+               "exclude needs from, to and reason")
+})
+
+test_that("a project's own performance standards are used and named", {
+  expect_identical(.inception_standards(NULL)$standards$changed, character(0))
+  own <- .inception_standards(list(share_pct = 70, level_mm = list(50, 100, 150, 200)))
+  expect_identical(own$standards$changed, c("level_mm", "share_pct"))
+  expect_match(.inception_standards(list(flow = 1))$problem, "takes only")
+  expect_match(.inception_standards(list(flow_pct = 10))$problem, "four increasing")
+})
+
 test_that("a level model has no percentages, and one out of time is left out", {
   level <- 0.5 + sin(seq_len(8760) / 50) / 10
   models <- list(list(name = "L", gauge = "0123", level_file = "level.csv"),
@@ -712,9 +754,10 @@ test_that("new_catchment() writes inception.yml, keeps it, and its practice data
   file <- file.path(folder, "inception.yml")
   expect_true(file.exists(file))
   expect_silent(x <- run(folder))
-  # The blocked funnel and the three-hour clock error are both found.
-  expect_length(x$flags, 5)
-  expect_identical(x$flags[5], "Hill Farm's clock is 3 hours late.")
+  # The blocked funnel, the three-hour clock error and the model's two hours late are all found.
+  expect_length(x$flags, 6)
+  expect_match(x$flags[5], "PRACTICE_PDM is short of .*: 0% of 10 peaks .* for timing, against 80%")
+  expect_identical(x$flags[6], "Hill Farm's clock is 3 hours late.")
   # Two years give floods to calibrate on, and too few to say how rare they are.
   expect_equal(sum(x$floods$use), 106)
   expect_null(x$annual_floods)
