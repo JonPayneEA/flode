@@ -18,6 +18,17 @@ test_that("the banner is plain ASCII where the console is, and fits 80 columns",
   expect_gt(length(.startup_lines(TRUE)), length(.startup_lines(FALSE)))
 })
 
+test_that("the name is in the console's own text colour, in blocks its font has", {
+  # Dark blue and grey could not be read on a dark theme.
+  withr::local_options(cli.num_colors = 256L)
+  art <- .flode_art(utf8 = TRUE)
+  letters <- cli::ansi_substr(art[1:5], 1, 57)
+  expect_false(any(grepl("\033[3", letters, fixed = TRUE)))
+  expect_false(any(cli::ansi_has_any(art[7])))
+  expect_setequal(unlist(strsplit(cli::ansi_strip(art[1:5]), "")), c(" ", "\u2588", "\u2584"))
+  expect_true(all(cli::ansi_nchar(art, "width") <= 78))
+})
+
 test_that("each package has a tick and its version, or a cross", {
   withr::local_options(cli.unicode = FALSE, cli.num_colors = 1L)
   lines <- .startup_lines(FALSE, c("stats", "utils", "no.such.package"))

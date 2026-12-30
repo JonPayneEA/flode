@@ -1,6 +1,6 @@
 Package: flode
 Title: Forecasting Operations and Development Environment
-Version: 0.9.0
+Version: 0.9.1
 Authors@R:
     person("Forecasting and Warning Team", role = c("aut", "cre"),
            email = "forecasting@environment-agency.gov.uk")

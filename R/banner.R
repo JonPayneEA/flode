@@ -7,6 +7,7 @@
 # Created: 2026-12-30
 # Tier: 1
 # Inputs: the installed sub-packages and what is attached
+# Modified: 2026-12-30 - a solid drawing, which the thin one was not on a dark theme
 # Outputs: lines of text
 # Dependencies: cli
 # =============================================================================
@@ -33,22 +34,27 @@ flode_banner <- function(art = TRUE) {
   invisible(lines)
 }
 
-# The name, and a flood hydrograph rising out of it. Plain ASCII, so that it survives any console.
-.flode_art <- function() {
-  name <- c(
-    r"---(    __ _           _      )---",
-    r"---(   / _| | ___   __| | ___ )---",
-    r"---(  | |_| |/ _ \ / _` |/ _ \)---",
-    r"---(  |  _| | (_) | (_| |  __/)---",
-    r"---(  |_| |_|\___/ \__,_|\___|)---")
-  flood <- c(
-    r"---(            _)---",
-    r"---(          .' '.)---",
-    r"---(         /     '-.)---",
-    r"---(       _/         '-._)---",
-    r"---( _____.'              '--..______)---")
-  c(paste0(cli::style_bold(cli::col_blue(name)), cli::col_cyan(flood)),
-    cli::col_grey("  Flood forecasting, from raw gauge data to a calibrated model"))
+# The name in solid capitals, and a flood hydrograph beside it. The words take the console's own text
+# colour, which shows on a dark theme and on a light one. Only the full and the lower half block are
+# used, as the usual Windows console fonts have those; where the console has no UTF-8, `#` stands in.
+.flode_art <- function(utf8 = cli::is_utf8_output()) {
+  name <- c("####  #     ####  ###   ####",
+            "#     #     #  #  #  #  #   ",
+            "###   #     #  #  #  #  ### ",
+            "#     #     #  #  #  #  #   ",
+            "#     ####  ####  ###   ####")
+  name <- gsub("(.)", "\\1\\1", name)
+  # The flow at each column, in half rows.
+  flow <- c(1, 1, 1, 2, 5, 9, 10, 9, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1)
+  flood <- vapply(5:1, function(row) {
+    paste(ifelse(flow >= 2 * row, "#", ifelse(flow == 2 * row - 1, "_", " ")), collapse = "")
+  }, "")
+  if (utf8) {
+    name <- gsub("#", "\u2588", name)
+    flood <- gsub("_", "\u2584", gsub("#", "\u2588", flood))
+  }
+  c(paste0(" ", cli::style_bold(name), " ", cli::col_cyan(flood)), "",
+    " Flood forecasting, from raw gauge data to a calibrated model")
 }
 
 # The drawing, if wanted, then each sub-package and its version in two columns.

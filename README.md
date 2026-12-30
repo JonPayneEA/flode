@@ -262,12 +262,13 @@ remotes::install_github("JonPayneEA/reach.viz")
 
 ```r
 library(flode)
-#>     __ _           _                  _
-#>    / _| | ___   __| | ___           .' '.
-#>   | |_| |/ _ \ / _` |/ _ \         /     '-.
-#>   |  _| | (_) | (_| |  __/       _/         '-._
-#>   |_| |_|\___/ \__,_|\___| _____.'              '--..______
-#>   Flood forecasting, from raw gauge data to a calibrated model
+#>  ████████    ██          ████████    ██████      ████████      ▄█▄
+#>  ██          ██          ██    ██    ██    ██    ██            ████▄
+#>  ██████      ██          ██    ██    ██    ██    ██████       ▄██████▄
+#>  ██          ██          ██    ██    ██    ██    ██           ██████████▄▄
+#>  ██          ████████    ████████    ██████      ████████ ▄▄▄███████████████▄▄
+#>
+#>  Flood forecasting, from raw gauge data to a calibrated model
 #>
 #> ── Attaching core packages ──────────────────────────────────── flode 0.8.1 ──
 #> ✔ reach.utils    0.14.0                ✔ reach.postproc 0.16.0
