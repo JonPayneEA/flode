@@ -110,8 +110,8 @@
 }
 
 # How one river gauge's catchment behaves: a row of figures, and what the charts need.
-.behaviour_of <- function(g, r) {
-  found <- tryCatch(.behaviour_events(r), error = function(e) conditionMessage(e))
+.behaviour_of <- function(g, r, area = NULL) {
+  found <- tryCatch(.behaviour_events(r, area), error = function(e) conditionMessage(e))
   if (is.character(found)) return(list(why = found))
   if (found$slow) {
     return(list(why = "the flow does not answer the rain within 150 hours, so no response was found"))
@@ -136,7 +136,8 @@
     recession_slope = if (is.null(fit)) NA_real_ else fit$slope,
     slope_low = if (is.null(fit)) NA_real_ else fit$ci[1L],
     slope_high = if (is.null(fit)) NA_real_ else fit$ci[2L], fall_a_day_pct = fall)
-  list(table = table, curve = curve, recession = recession, host = host, own = r$own)
+  list(table = table, curve = curve, recession = recession, host = host, own = r$own,
+       events = found$events)
 }
 
 .behaviour_stores <- function(fit) {
@@ -197,9 +198,10 @@
     reach.viz::theme_flood()
 }
 
-.part_behaviour <- function(rivers, records) {
+.part_behaviour <- function(rivers, records, areas = list()) {
   each <- lapply(seq_along(rivers), function(k) {
-    if (!is.null(records[[k]]$why)) records[[k]]["why"] else .behaviour_of(rivers[[k]], records[[k]])
+    if (!is.null(records[[k]]$why)) return(records[[k]]["why"])
+    .behaviour_of(rivers[[k]], records[[k]], if (length(areas)) areas[[k]]$km2)
   })
   names <- vapply(rivers, `[[`, "", "name")
   why <- lapply(each, `[[`, "why")
@@ -211,11 +213,11 @@
         stats::setNames(each[[k]]$recession$why, paste(names[k], "recessions"))
       }
     })))
-  if (all(bad)) return(list(left_out = left))
+  if (all(bad)) return(list(left_out = left, each = each))
   blocks <- unlist(lapply(which(!bad), function(k) {
     .behaviour_blocks(rivers[[k]], each[[k]], length(rivers) > 1L)
   }), recursive = FALSE)
-  list(table = do.call(rbind, lapply(each[!bad], `[[`, "table")), left_out = left, blocks = c(
+  list(each = each, table = do.call(rbind, lapply(each[!bad], `[[`, "table")), left_out = left, blocks = c(
     list(.h3("How the catchment behaves")), blocks,
     list(reach.utils::report_note(
            "The response time is the lag from the middle of the rain to the middle of the flow it",
@@ -414,7 +416,7 @@
 }
 
 # The five questions a PDM starts from, answered for each river gauge.
-.answers_table <- function(rivers, profiles, ratings, balance, behaviour) {
+.answers_table <- function(rivers, profiles, ratings, balance, behaviour, floods = NULL) {
   do.call(rbind, lapply(seq_along(rivers), function(k) {
     g <- rivers[[k]]
     gap <- balance$each[[g$name]]$diagnosis$gap
@@ -424,6 +426,7 @@
       paste0("Not known: ", why, ".")
     }
     known <- NROW(b) > 0L
+    fit <- floods$each[[g$name]]$floods$use
     crossed <- profiles[[k]]$crossings
     highest <- g$level$data$value
     highest <- if (any(is.finite(highest))) max(highest, na.rm = TRUE)
@@ -441,7 +444,12 @@
         if (known) sprintf("In %g %s.", b$response_hours,
                            if (b$response_hours == 1) "hour" else "hours") else none("behaviour"),
         if (known) sprintf("About %.0f%%.", 100 * b$baseflow_share) else none("behaviour"),
-        paste0(if (known) sprintf("%d events", b$events) else "Events not found", if (NROW(crossed)) {
+        paste0(if (known) {
+          paste0(sprintf("%d", b$events),
+                 if (!is.null(fit)) sprintf(" found, and %d fit to calibrate on", sum(fit)))
+        } else {
+          "Not found"
+        }, if (NROW(crossed)) {
           paste0("; ", paste0(crossed$name, " passed ", crossed$crossings,
                               ifelse(crossed$crossings == 1, " time", " times"), collapse = ", "))
         } else {

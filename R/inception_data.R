@@ -65,13 +65,17 @@
   span <- if (!is.null(file) && !is.na(file) && any(is.finite(got$value))) {
     range(got$time[is.finite(got$value)])
   }
+  # A file may go back further than the report does, and floods want every year there is.
+  daily <- if (parameter == "flow" && !is.null(span)) {
+    .highest_by_day(.days_from_nine(got$time), got$value)
+  }
   got <- got[got$time >= period$start & got$time < period$end, ]
   if (sum(is.finite(got$value)) < 2L) return(list(why = "no readings in these years"))
   step <- as.numeric(stats::median(diff(got$time)), units = "secs")
   if (!step %in% (60 * c(1, 5, 10, 15, 30, 60))) {
     return(list(why = sprintf("its step is %g minutes; it must be an hour or finer", step / 60)))
   }
-  list(data = got, step = step, span = span)
+  list(data = got, step = step, span = span, daily = daily)
 }
 
 # How full a series is, how its readings are flagged and how it is broken up. `span` is the first
@@ -162,7 +166,11 @@
     span <- if (is.null(got[[k]]$span)) .span_of(spans, kept$id[k], "rainfall") else got[[k]]$span
     .inception_coverage(names(got)[k], "rainfall", got[[k]], period, span, gaps[[k]])
   }))
-  list(rain = rain, time = time, step = steps[[1]], gauges = kept, missing = missing,
+  # The share of each gauge's readings that the EA marks as estimated or suspect.
+  doubted <- vapply(got, function(s) {
+    mean(s$data$quality[is.finite(s$data$value)] %in% c("Estimated", "Suspect"))
+  }, numeric(1))
+  list(rain = rain, time = time, step = steps[[1]], gauges = kept, missing = missing, doubted = doubted,
        below = below, coverage = coverage, gaps = gaps)
 }
 

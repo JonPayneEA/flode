@@ -21,11 +21,21 @@
   ratings <- list()
   if (is.list(got)) ratings[["In use"]] <- got$rating
   if (!is.null(river$wiski)) ratings[["WISKI"]] <- as_table(river$wiski)
-  if (!length(ratings)) return(list(left_out = left_out))
   gaugings <- tryCatch(.inception_gaugings(river), error = conditionMessage)
   if (is.character(gaugings)) {
     left_out <- c(left_out, left("spot gaugings", gaugings))
     gaugings <- NULL
+  }
+  # What the record and the gaugings say needs no rating to be given.
+  alone <- list(.rating_in_record(river, gaugings), if (!is.null(gaugings)) .gaugings_checked(river, gaugings))
+  left_out <- c(left_out, unlist(lapply(alone, `[[`, "left_out")))
+  same <- list(changes = .bind(alone, "changes"), gauging_checks = .bind(alone, "gauging_checks"),
+               top_stage = if (!is.null(gaugings)) max(gaugings$stage_m),
+               top_flow = if (!is.null(gaugings)) max(gaugings$discharge_cms))
+  if (!length(ratings)) {
+    blocks <- .blocks_of(alone)
+    return(c(same, list(left_out = left_out, flags = unlist(lapply(alone, `[[`, "flags")),
+                        blocks = if (length(blocks)) c(list(.h3(river$name)), blocks))))
   }
   from <- c("In use" = if (is.list(got)) got$from, WISKI = "inception.yml")
   highest <- max(river$level$data$value, -Inf, na.rm = TRUE)
@@ -47,13 +57,11 @@
     if (length(ratings) == 2L) .ratings_compared(river, ratings, highest),
     if (!is.null(gaugings)) .ratings_gauged(river, ratings, gaugings, highest),
     .rated_against_observed(river, ratings[[1L]]))
-  list(joins = .bind(joins, "table"), comparison = more[[3L]]$comparison,
+  c(same, list(joins = .bind(joins, "table"), comparison = more[[3L]]$comparison,
        differences = more[[1L]]$table, gauged = more[[2L]]$table,
-       flags = c(flags, unlist(lapply(more, `[[`, "flags"))),
+       flags = c(flags, unlist(lapply(c(more, alone), `[[`, "flags"))),
        left_out = c(left_out, more[[3L]]$left_out),
-       top_stage = if (!is.null(gaugings)) max(gaugings$stage_m),
-       top_flow = if (!is.null(gaugings)) max(gaugings$discharge_cms),
-       blocks = c(blocks, .blocks_of(more)))
+       blocks = c(blocks, .blocks_of(more), .blocks_of(alone))))
 }
 
 # The gauge's own spot gaugings, those with both a stage and a flow.
@@ -229,4 +237,163 @@
       },
       reach.utils::report_note("If the archive's flow came from this rating the differences are",
                                "rounding. A step in them marks a change of rating.")))
+}
+
+# The rating that the archive's flow was made with, read back from the level at the time: whether it
+# changed, and how much of the flow lies off it or above the gaugings. A flow that keeps to one
+# rating for under `least_settled` of the time was not made by a rating.
+.rating_in_record <- function(river, gaugings, least_settled = 0.8) {
+  flow <- river$flow$data
+  level <- river$level$data
+  left <- function(why) list(left_out = stats::setNames(why, paste(river$name, "rating in the record")))
+  if (is.null(flow) || is.null(level)) return(left("it needs both flow and level"))
+  both <- match(as.numeric(flow$time), as.numeric(level$time))
+  record <- data.frame(time = flow$time, stage_m = level$value[both],
+                       discharge_cms = ifelse(flow$value < 0, NA, flow$value))
+  record <- record[!is.na(both) & !duplicated(flow$time), ]
+  if (sum(is.finite(record$stage_m) & is.finite(record$discharge_cms)) < 1000L) {
+    return(left("under 1,000 readings have both a flow and a level"))
+  }
+  top <- if (!is.null(gaugings)) max(gaugings$stage_m)
+  got <- tryCatch(reach.rate::check_flow_record(record, top_stage_m = top),
+                  error = function(e) conditionMessage(e))
+  if (is.character(got)) return(left(got))
+  settled <- .settled_ratings(got)
+  changes <- settled$changes
+  loose <- settled$share < least_settled
+  off <- settled$off
+  above <- if (!is.null(top)) attr(got$above, "shares")[["top"]]
+  day <- .day_said(as.Date(changes$time, tz = "UTC"))
+  said <- if (loose) {
+    paste("The flow does not follow the level on any one rating. It may be measured another way, such",
+          "as by ultrasonics, or be subject to backwater.")
+  } else if (nrow(changes)) {
+    sprintf("The rating that made the archive's flow changed on %s.", .and(day))
+  } else {
+    "One rating made all the archive's flow in these years."
+  }
+  flags <- c(
+    if (loose) {
+      paste0(river$name, ": its flow does not follow its level on any one rating.")
+    } else if (nrow(changes)) {
+      sprintf("%s: the rating behind its flow changed on %s.", river$name, .and(day))
+    },
+    if (!loose && off > 0.01) {
+      sprintf("%s: %.0f%% of its flow was not made from the level by its rating.", river$name, 100 * off)
+    },
+    if (isTRUE(above > 0.05)) {
+      sprintf("%s: %.0f%% of its flow came at levels above the highest gauging.", river$name,
+              100 * above)
+    })
+  table <- if (nrow(changes) && !loose) {
+    data.frame(station = river$name, changed = format(changes$time, "%Y-%m-%d %H:%M", tz = "UTC"),
+               how = ifelse(is.na(changes$shift_m), "A new shape",
+                            sprintf("Read %+.3f m from the old one", changes$shift_m)),
+               flow_change_pct = 100 * changes$flow_change)
+  }
+  shown <- if (!is.null(table)) .pct_round(table[-1L])
+  list(
+    changes = table, flags = flags,
+    blocks = list(
+      reach.utils::report_heading("The rating in the record", 4L),
+      reach.utils::report_text(paste0(
+        said, if (!loose) sprintf(" %s of the flow was made by no rating.", .small_pct(off)),
+        if (!is.null(above)) {
+          sprintf(" %s of the flow came at levels above the highest gauging.", .small_pct(above))
+        })),
+      if (!is.null(shown)) .show(shown, "When the rating changed"),
+      if (nrow(changes) && !loose && nrow(got$periods) <= 6L) {
+        .inception_chart(paste0("rating_in_record_", .file_id(river$id)), function() {
+          ggplot2::autoplot(got) + ggplot2::labs(title = NULL, subtitle = NULL)
+        }, paste("The rating read back from the record at", river$name), 5)
+      }))
+}
+
+# check_flow_record() starts a new period wherever two days running leave the curve, so that a week of
+# infilled flow makes several. Only periods of `least_days` or more count here. One of under
+# `brief_days` between two that share a rating is no change of rating either: the flow in it lies off it.
+.settled_ratings <- function(got, least_days = 10, brief_days = 60) {
+  p <- as.data.frame(got$periods)
+  days <- as.numeric(p$end - p$start, units = "days")
+  spells <- lapply(which(p$assessed & days >= least_days), function(k) {
+    list(periods = k, start = p$start[k], days = days[k], curve = as.data.frame(got$curves[[k]]))
+  })
+  joined <- function(a, b) {
+    curve <- rbind(a$curve, b$curve)
+    list(periods = c(a$periods, b$periods), start = a$start, days = a$days + b$days,
+         curve = curve[order(curve$stage_m), ])
+  }
+  merged <- function(spells) {
+    out <- spells[1L]
+    for (s in spells[-1L]) {
+      last <- length(out)
+      if (.rating_apart(out[[last]]$curve, s$curve)$differ) {
+        out[[last + 1L]] <- s
+      } else {
+        out[[last]] <- joined(out[[last]], s)
+      }
+    }
+    out
+  }
+  if (length(spells)) spells <- merged(spells)
+  k <- 2L
+  while (k < length(spells)) {
+    # The one after can start with a day or two of the infill, so it is judged more loosely.
+    brief <- spells[[k]]$days < brief_days &&
+      !.rating_apart(spells[[k - 1L]]$curve, spells[[k + 1L]]$curve, 0.25)$differ
+    if (brief) {
+      spells <- c(spells[seq_len(k - 2L)], list(joined(spells[[k - 1L]], spells[[k + 1L]])),
+                  spells[-seq_len(k + 1L)])
+    } else {
+      k <- k + 1L
+    }
+  }
+  steps <- got$steps
+  volume <- steps$discharge_cms
+  mine <- steps$period %in% unlist(lapply(spells, `[[`, "periods"))
+  changes <- lapply(seq_along(spells)[-1L], function(k) {
+    shift <- got$revisions$shift_m[got$revisions$time == spells[[k]]$start]
+    data.frame(time = spells[[k]]$start, shift_m = if (length(shift) == 1L) shift else NA_real_,
+               flow_change = .rating_apart(spells[[k - 1L]]$curve, spells[[k]]$curve)$change)
+  })
+  list(share = mean(mine), changes = if (length(changes)) do.call(rbind, changes) else data.frame(),
+       off = sum(volume[!mine | steps$departs %in% TRUE], na.rm = TRUE) / sum(volume, na.rm = TRUE))
+}
+
+# Whether two curves read back from a record differ, by check_flow_record()'s own tolerance at more than
+# `most` of the levels both cover, and by how much the second gives more flow at the middle one.
+.rating_apart <- function(old, new, most = 0.05) {
+  before <- stats::approx(old$stage_m, old$discharge_cms, new$stage_m, ties = "mean")$y
+  both <- is.finite(before) & before > 0
+  apart <- abs(new$discharge_cms - before) > pmax(0.01 * before, 0.002)
+  list(differ = sum(both) >= 10L && mean(apart[both]) > most,
+       change = stats::median(new$discharge_cms[both] / before[both]) - 1)
+}
+
+# What reach.rate's checks make of the spot gaugings. A discharge that falls as the level rises, or a
+# gauging entered twice, is flagged. The rest is only shown: one off the curve of its neighbours can be
+# within a few per cent of the rating where they are close to it.
+.gaugings_checked <- function(river, gaugings) {
+  at <- if (is.null(river$flow$data)) Sys.time() else max(river$flow$data$time)
+  got <- tryCatch(as.data.frame(reach.rate::assessment_checks(
+    reach.rate::validate_gaugings(gaugings, reference_time = at))), error = conditionMessage)
+  if (is.character(got)) {
+    return(list(left_out = stats::setNames(got, paste(river$name, "gauging checks"))))
+  }
+  got <- got[got$status %in% c("fail", "warning"), ]
+  if (!nrow(got)) {
+    return(list(blocks = list(reach.utils::report_text(
+      "The checks on the spot gaugings found nothing."))))
+  }
+  worth <- got$status == "fail" | got$check_id %in% c("stage_discharge_inversion",
+                                                      "duplicate_gaugings")
+  table <- data.frame(station = river$name, found = got$message, what_to_do = got$recommendation)
+  list(gauging_checks = table,
+       flags = if (any(worth)) {
+         at <- got$affected_stage_min_m[worth]
+         paste0(river$name, ": ", .lower(got$message[worth]),
+                ifelse(is.finite(at) & at == got$affected_stage_max_m[worth],
+                       sprintf(" It is at %.3g m.", at), ""))
+       },
+       blocks = list(.show(table[-1L], "What the checks on the spot gaugings found")))
 }
