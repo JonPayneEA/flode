@@ -68,7 +68,8 @@ test_that("a full set of files gives the answers worked by hand", {
   # Q = h, and the flow is the level.
   expect_equal(x$comparison$Bridge$summary$largest_difference, c(0, 0))
   expect_length(x$flags, 0)
-  expect_length(x$left_out, 0)
+  # Rain that never varies has no floods to set the gauges against.
+  expect_named(x$left_out, "Bridge against the rain gauges")
   expect_null(x$draft)
 
   weights <- data.table::fread(file.path(folder, "inception", "tables", "gauge_weights.csv"))
@@ -114,12 +115,12 @@ test_that("what is wrong with the data is flagged, and nothing stops", {
 
 test_that("a dry gauge is flagged at 50 mm, not below, and not across a missing day", {
   day <- as.Date("2020-01-01") + 0:9
-  flags <- function(a, b) .inception_dry_flags(list(day = day, rain = cbind(A = a, B = b)))
+  flags <- function(a, b) .inception_dry_runs(list(day = day, rain = cbind(A = a, B = b)))$gauge
   expect_length(flags(rep(0, 10), rep(5, 10)), 1)              # 50 mm
   expect_length(flags(rep(0, 10), rep(4.9, 10)), 0)
   expect_length(flags(c(rep(0, 5), NA, rep(0, 4)), rep(9, 10)), 0)   # 45 and 36 mm
   expect_length(flags(rep(1, 10), rep(0, 10)), 0)              # B missed 10 mm
-  expect_null(.inception_dry_flags(list(day = day, rain = cbind(A = rep(0, 10)))))
+  expect_null(.inception_dry_runs(list(day = day, rain = cbind(A = rep(0, 10)))))
 })
 
 test_that("sections with nothing to work on are left out, with why", {
@@ -136,6 +137,16 @@ test_that("sections with nothing to work on are left out, with why", {
   expect_null(x$weights)
   expect_null(x$catchment_rain)
   expect_false(file.exists(file.path(folder, "inception", "pdm", "rainfall.csv")))
+  # No rain gauge that can be read, and only one that can.
+  gauge <- function(id, file) list(id = id, name = id, file = file, x = 2000, y = 5000)
+  local({
+    local_mocked_bindings(.inception_download = function(...) stop("none there", call. = FALSE))
+    one <- run(make_catchment(list(rain_gauges = list(gauge("0A", "a.csv"), list(id = "0B")))))
+    expect_identical(one$records$level, c("alone", "none", "gone"))
+    none <- run(make_catchment(list(rain_gauges = list(list(id = "0A"), list(id = "0B")))))
+    expect_identical(none$records$level, c("none", "gone", "gone"))
+    expect_identical(none$records$why[2], "None there")
+  })
   # Rain without a boundary is a plain average.
   x <- run(make_catchment(list(boundary_file = NULL)))
   expect_equal(x$catchment_rain$rain_mm[1], 0.15)
@@ -693,8 +704,9 @@ test_that("new_catchment() writes inception.yml, keeps it, and its practice data
   file <- file.path(folder, "inception.yml")
   expect_true(file.exists(file))
   expect_silent(x <- run(folder))
-  # The blocked funnel is found; the three-hour clock error is for compare_rain().
-  expect_length(x$flags, 4)
+  # The blocked funnel and the three-hour clock error are both found.
+  expect_length(x$flags, 5)
+  expect_identical(x$flags[5], "Hill Farm's clock is 3 hours late.")
   # Blocked from 1 October to 31 December, with some dry days either side.
   expect_match(x$flags[1], "Church Green recorded no rain from .+ September 2011 to .+ January 2012")
   # The gaugings above 0.8 m are of a rating up to 12% above the one in use, as WISKI's is.

@@ -38,6 +38,54 @@ My_River/
 Name a file with its folder, such as `radar_file: hyrad/radar.csv`. Files straight in `data` work too. A
 CSV exported from WISKI is read as it is, with its lines of station details.
 
+## Which records can be used
+
+The report opens with every record, what the checks suggest and why:
+
+| Suggestion | Meaning |
+|---|---|
+| Fix first | The rain gauge's clock is wrong, and the fix is known |
+| Check first | Something needs looking into |
+| Usable | The checks found nothing. That is not proof that the record is right |
+
+Each rain gauge is checked against the others, so it takes two:
+
+- **Its clock**, by the hour, up to 6 hours either way, in summer time and in winter. With only two gauges
+  a clock that is out could be either's, and the report says so. At a gauge on the edge storms can come an
+  hour sooner or later, which can hide a small fault or make a steady one look unsteady.
+- **Its wet and dry days.** It is flagged if it was wet on under 80% of the days that the others were, if
+  over 20% of its wet days were dry at the others, or if a month has three days or more that disagree
+  badly.
+- **Its catch**, for a lasting step of more than 5% that passes Pettitt's test. This needs 10 years. The
+  trend is shown but not flagged: against a few neighbours most sound gauges have one.
+- **Its rain against the river**, where there is flow. Rain that comes after the river rises points at a
+  clock.
+
+Tried on 47 gauges in eight parts of England, 2021 to 2024: no clock was flagged. With an hour, three hours
+or summer time put into each in turn, 138 of the 141 faults were named exactly and no other gauge was
+blamed. On twelve years of daily rain from 42 gauges, a 10% step put into one was found in 13, a 20% step in
+31 and a 30% step in 36. A sound neighbour was flagged 7 to 9 times in the 42 trials of each size, and 2
+gauges were flagged as they stood. So a step it finds is worth a look, at the gauge and its neighbours, and a
+small one may be missed.
+
+Nothing is changed until you say so. What you decide goes with the gauge in `inception.yml`, and each
+needs a reason:
+
+```yaml
+rain_gauges:
+  - {id: "000003", shift_hours: -3, reason: Logger clock 3 hours late}
+  - {id: "000004", local_time: true, reason: Logger keeps summer time}
+  - {id: "000005", leave_out: [["2011-09-28", "2012-01-02"]], reason: Funnel blocked}
+  - {id: "000006", leave_out: true, reason: Under trees}
+```
+
+Run the report again. The decisions are made before the gauges are weighted, so the catchment rain, the
+charts that compare the gauges and the files for PDM all use them. While a gauge has a spell left out,
+the others share its weight. A gauge left out altogether gives its area to its neighbours. The report
+prints each decision with its reason, and the catchment rain before and after. Each gauge's own page
+still shows the record as it came. `rain.yml` does not read these decisions yet: make them there too
+before `compare_rain()`.
+
 ## Adding your own words
 
 The first run makes `My_River/inception_words.md`, a text file with the report's headings and prompts:
@@ -76,13 +124,13 @@ name it in `word_template`.
 
 | Section | Filled in | Left to write |
 |---|---|---|
-| Executive summary | What the checks flagged, and what is left out | The rest |
+| Executive summary | Which records can be used, what the checks flagged, and what is left out | The rest |
 | Introduction | | All of it |
 | Catchment overview | A map of the gauges and boundary, its area, the target areas named with the thresholds | The rivers, flood history, earlier studies |
 | Gauge network | A table of the gauges, and how full each record is | Gauges not used |
 | Each river gauge | Details, FEH descriptors, start and end of the record, gaps of a day or more, each water year, threshold crossings, largest events | Description, spot gaugings, what Hydrometry and Telemetry say, suitability |
-| Each rain gauge | Details, start and end of the record, gaps, each water year | Comments, suitability |
-| Rain gauges compared | Cumulative rain, average annual rain, double mass, weights for the sub-basin and for each river gauge | |
+| Each rain gauge | Details, start and end of the record, gaps, each water year, checks against the others | Comments, suitability |
+| Rain gauges compared | Which gauge the river answers to, cumulative rain, average annual rain, double mass, weights for the sub-basin and for each river gauge | |
 | Radar against the gauges | Rain from a HYRAD export against the weighted gauges, by water year and double mass, for the sub-basin and for each river gauge | |
 | Potential evaporation | From a HYRAD export, by water year beside the rain, and written for PDM | |
 | Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |

@@ -10,7 +10,9 @@ inception_report(folder)
 \item{folder}{A catchment's folder holding \code{inception.yml}.}
 }
 \value{
-A \code{flode_inception} list, invisibly: \code{coverage}, \code{gaps}, \code{crossings}, \code{descriptors},
+A \code{flode_inception} list, invisibly: \code{records} (every record, with what the checks suggest
+and why), \code{checks} (each rain gauge's, as recorded and as used), \code{decisions}, \code{rain_change} (the
+catchment rain before and after them), \code{gauge_response}, \code{coverage}, \code{gaps}, \code{crossings}, \code{descriptors},
 \code{annual_rain}, \code{weights} (a \link[reach.basin:FlodeGaugeWeights]{reach.basin::FlodeGaugeWeights}, or \code{NULL}), \code{catchment_rain} (a
 data frame of \code{time} and \code{rain_mm}), \code{river_weights} and \code{river_rain} (the same for each river
 gauge with a boundary of its own: a table, and a list by gauge), \code{limb_joins},
@@ -71,6 +73,19 @@ full year, or no Thiessen weight; radar more than 20\% above or below the gauges
 meet; levels outside the rating; later ratings in the export that could not be used; a WISKI
 rating more than 5\% from the one in use at a threshold or the highest level; and a limb whose
 gaugings, three or more, sit more than 5\% to one side of it.
+
+\strong{Each rain gauge is checked against the others} and against the river. Its clock is tried up to 6
+hours either way (\code{\link[reach.forcing:clock_check]{reach.forcing::clock_check()}}); its wet and dry days are compared with the
+others' (\code{\link[reach.forcing:daily_agreement]{reach.forcing::daily_agreement()}}); its monthly rain is looked at for a lasting step,
+given 10 years (\code{\link[reach.forcing:ratio_checks]{reach.forcing::ratio_checks()}}); and its rain is set against the rises in flow
+(\code{\link[reach.forcing:gauge_response]{reach.forcing::gauge_response()}}). The report opens with every record and a suggestion: fix
+first, check first or usable. Usable means that the checks found nothing.
+
+\strong{Your decisions.} A rain gauge in \code{inception.yml} may have \code{shift_hours}, to move its record;
+\code{local_time: true}, for a logger that keeps summer time; and \code{leave_out}, \code{true} or a list of
+spells. Each needs a \code{reason}, which the report prints. They are made before the gauges are
+weighted, so all that follows uses them, the files for PDM included. The report shows the
+catchment rain before and after. Without them nothing is changed.
 
 \strong{Crossings.} Times at or above a threshold that are a day or more apart count as separate
 crossings, over the years the report covers.

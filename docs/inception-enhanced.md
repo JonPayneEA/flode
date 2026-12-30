@@ -1,15 +1,16 @@
 # Design: an enhanced inception report
 
-**Status: a proposal. Nothing here is built.**
+**Status: step 1 is built (`flode` 0.5.0): the rain gauge checks, the decisions and the opening table. The
+rest is a proposal.** [inception.md](inception.md) describes the report as it is.
 
-Today's report describes the data. It says how full each record is, where the gaps are and what the
-weights come to, and leaves "is it suitable?" as a prompt. Flode already has the tools to answer that.
+Before step 1 the report only described the data. It said how full each record is, where the gaps are and
+what the weights come to, and left "is it suitable?" as a prompt. Flode already has the tools to answer that.
 This design has the report run them, suggest an answer for each record, and draft the proposed approach.
 
 ## Why
 
 The practice catchment has a rain gauge, Hill Farm, whose clock is three hours late. It carries 38% of
-the catchment rain. Today's report does not notice. `reach.forcing::clock_check()` finds it from data
+the catchment rain. The report did not notice. `reach.forcing::clock_check()` finds it from data
 the report has already loaded. With the clock put right, the largest hour of catchment rain goes from
 9.4 mm to 14.8 mm. A PDM calibrated to the first figure would be wrong and nobody would know why.
 
@@ -34,7 +35,7 @@ the report has already loaded. With the clock put right, the largest hour of cat
 | Suggestion | When |
 |---|---|
 | Fix first | A fault that spoils the model if left: a clock out of step, or a balance that cannot close with the record as the likely cause |
-| Check first | A flag that needs a person: a dry spell the neighbours did not have, drift, a rating that disagrees with its gaugings, doubtful readings at the peaks |
+| Check first | A flag that needs a person: a dry spell the neighbours did not have, a step in the catch, a rating that disagrees with its gaugings, doubtful readings at the peaks |
 | Usable | No check found a fault |
 
 "Usable" means that nothing was found, not that the record is right. A check that could not run is named.
@@ -46,7 +47,7 @@ the report has already loaded. With the clock put right, the largest hour of cat
 | Each record | Are there spikes, flat runs or sudden drops? | `reach.io::promote_to_silver()`, shown with `reach.viz::plot_qc_heatmap()` | 15-minute data |
 | Each river gauge | Are the doubtful readings at the peaks? | `reach.forcing::flow_quality()` | Quality codes |
 | Each rain gauge | Is its clock right? | `reach.forcing::clock_check()` | Two or more gauges |
-| Each rain gauge | Does it drift, or jump? | `reach.forcing::ratio_checks()` | 24 months; 10 years for a trend |
+| Each rain gauge | Does its catch jump? | `reach.forcing::ratio_checks()` | 10 years |
 | Each rain gauge | Does it agree with its neighbours day by day? | `reach.forcing::daily_agreement()` | Two or more gauges |
 | Rain gauges compared | Which gauge does the river answer to? | `reach.forcing::gauge_response()` | Flow |
 | Rain gauges compared | Does the average do better without one of them? | `reach.forcing::gauge_influence()` | Flow and an area |
@@ -122,18 +123,18 @@ On the practice catchment, from the data the report already holds:
 | Recessions | Closest to an exponential store | under 1 s |
 | Gauging checks | One gauging off the curve | under 1 s |
 
-`flow_quality()`, `ratio_checks()`, `daily_agreement()`, `gauge_influence()`, `check_flow_record()` and the
-flood frequency tools have not been tried on the report's data. None of it has been run on a real catchment.
+Step 1 has been run on real gauges: see [inception.md](inception.md). `flow_quality()`, `gauge_influence()`,
+`check_flow_record()` and the flood frequency tools have not been tried on the report's data.
 
 ## Building it
 
 Each step is useful by itself.
 
-1. **Rain gauges, decisions and the front page.** Clock, drift, agreement and response; `shift_hours` and
+1. **Rain gauges, decisions and the front page.** Built. Clock, step, agreement and response; `shift_hours` and
    `leave_out`; the suggestions. It catches the costliest fault.
 2. **Water balance and how the catchment behaves.** Two new sections and the five answers.
 3. **Flow, floods and ratings.** Quality checks, flood frequency and gauging checks.
 4. **The drafted approach**, and the settings for `run_catchment()`.
 
 Each test plants a fault of known size and checks that the report finds it, and that a clean catchment
-raises no flag. Before step 1 is called done it is run on real gauges, to count the false alarms.
+raises no flag. Each step is run on real gauges before it is called done, to count the false alarms.
