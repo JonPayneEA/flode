@@ -18,15 +18,33 @@ test_that("the banner is plain ASCII where the console is, and fits 80 columns",
   expect_gt(length(.startup_lines(TRUE)), length(.startup_lines(FALSE)))
 })
 
-test_that("the name is in the console's own text colour, in blocks its font has", {
+test_that("every drawing fits, in blocks the console's font has, and its words are not coloured", {
   # Dark blue and grey could not be read on a dark theme.
   withr::local_options(cli.num_colors = 256L)
-  art <- .flode_art(utf8 = TRUE)
-  letters <- cli::ansi_substr(art[1:5], 1, 57)
-  expect_false(any(grepl("\033[3", letters, fixed = TRUE)))
-  expect_false(any(cli::ansi_has_any(art[7])))
-  expect_setequal(unlist(strsplit(cli::ansi_strip(art[1:5]), "")), c(" ", "\u2588", "\u2584"))
-  expect_true(all(cli::ansi_nchar(art, "width") <= 78))
+  logos <- .flode_logos()
+  expect_length(logos, 10L)
+  for (k in seq_along(logos)) {
+    art <- .flode_art(k, utf8 = TRUE)
+    expect_true(all(cli::ansi_nchar(art, "width") <= 79), label = names(logos)[k])
+    expect_false(any(grepl("[{}]", art)))
+    tagline <- grep("Flood forecasting", art, value = TRUE)
+    expect_length(tagline, 1L)
+    expect_match(tagline, "Flood forecasting, from raw gauge data to a calibrated model")
+    # No colour is started and still on when the words begin.
+    expect_no_match(tagline, "\033\\[(3[0-8]|9[0-7])[0-9;]*m[^\033]*Flood")
+    expect_false(any(grepl("[^ -~]", cli::ansi_strip(.flode_art(k, utf8 = FALSE)))))
+  }
+})
+
+test_that("each load shows any of the drawings, without touching R's random numbers", {
+  at <- as.POSIXct(1e6, tz = "UTC") + (0:9) / 1000 + 5e-4
+  expect_setequal(vapply(1:10, function(k) .logo_number(TRUE, 10L, at[k]), 1L), 1:10)
+  expect_identical(.logo_number(3, 10L), 3L)
+  expect_true(.logo_number(99, 10L) %in% 1:10)
+  set.seed(1)
+  before <- .Random.seed
+  .startup_lines(TRUE)
+  expect_identical(.Random.seed, before)
 })
 
 test_that("each package has a tick and its version, or a cross", {
@@ -66,5 +84,6 @@ test_that("only a package attached before is hidden, and only by a different fun
 test_that("flode_banner() prints what it returns", {
   expect_output(lines <- flode_banner(art = FALSE), "reach.hydro")
   expect_type(lines, "character")
-  expect_error(flode_banner(art = "yes"), "TRUE or FALSE")
+  expect_error(flode_banner(art = "yes"), "TRUE, FALSE or a number from 1 to 10")
+  expect_error(flode_banner(art = 11), "from 1 to 10")
 })

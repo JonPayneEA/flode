@@ -10,7 +10,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- The drawing in the banner is solid, and in the console's own text colour. It could not be read on a dark theme
+- The banner has ten drawings and shows a different one at each load. `options(flode.banner = 3)` keeps to one. They are solid, with the words in the console's own text colour, as the last could not be read on a dark theme
 - `inception_report()` gathers the evidence that opens a PDM build and writes the inception report as a web page, from one settings file, `inception.yml`, which `new_catchment()` adds. It takes any number of river gauges and gives each a profile: details, FEH descriptors, when the record starts and ends, gaps, each water year, threshold crossings, largest events and rating. The rain gauges have profiles too, and are compared and weighted. It fills in what the data can answer and leaves prompts for the rest. What you write in `inception_words.md` takes the prompts' places, and running it again keeps it. `word_draft: true` writes the report in Word too. River network models are not run or tested
 - `inception_report()` sets the rating in use beside the one in WISKI (`wiski_limbs`) and the spot gaugings (`gaugings_file`), scores the models in use against their gauges (`models`), and compares HYRAD's catchment rain with the gauges (`radar_file`)
 - `inception_report()` takes a boundary for each river gauge (`boundary_file` under the gauge) and gives each its own rain gauge weights and its own rain file for PDM for PCs

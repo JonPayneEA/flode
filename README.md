@@ -262,11 +262,10 @@ remotes::install_github("JonPayneEA/reach.viz")
 
 ```r
 library(flode)
-#>  ████████    ██          ████████    ██████      ████████      ▄█▄
-#>  ██          ██          ██    ██    ██    ██    ██            ████▄
-#>  ██████      ██          ██    ██    ██    ██    ██████       ▄██████▄
-#>  ██          ██          ██    ██    ██    ██    ██           ██████████▄▄
-#>  ██          ████████    ████████    ██████      ████████ ▄▄▄███████████████▄▄
+#>   ▄█▀▀  ██              ██                ▄██▄
+#>  ▀██▀▀  ██   ▄▄▄▄    ▄▄▄██   ▄▄▄▄         █████▄▄
+#>   ██    ██  ██  ██  ██  ██  ██▄▄██       ██████████▄▄▄
+#>   ██    ██  ▀█▄▄█▀  ▀█▄▄██  ▀█▄▄▄    ▄▄▄██████████████████▄▄▄▄▄
 #>
 #>  Flood forecasting, from raw gauge data to a calibrated model
 #>
@@ -281,9 +280,11 @@ library(flode)
 
 A cross marks a package that is not installed, and any flode function that hides one of the same name in a
 package you loaded first is listed below. Scripts and logs get the versions without the drawing.
-`flode_banner()` shows it all again. To turn it down, put one of these in your `.Rprofile`:
+There are ten drawings, and each load shows one of them. `flode_banner()` shows it all again. To choose, put
+one of these in your `.Rprofile`:
 
 ```r
+options(flode.banner = 1)       # the same drawing each time, from 1 to 10
 options(flode.banner = FALSE)   # no drawing
 options(flode.quiet = TRUE)     # nothing at all
 ```

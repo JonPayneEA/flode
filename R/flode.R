@@ -163,7 +163,7 @@ attach_flode_packages <- function() {
 }
 
 # The drawing is for a person at a console. Scripts, CI and R CMD check get the versions alone.
-flode_startup_message <- function(art = interactive() && isTRUE(getOption("flode.banner", TRUE))) {
+flode_startup_message <- function(art = if (interactive()) getOption("flode.banner", TRUE) else FALSE) {
   paste(.startup_lines(art), collapse = "\n")
 }
 
