@@ -42,7 +42,7 @@ Green's funnel blocked from October to December 2011. Its rating data are at 15 
 (\code{stage.csv}, \code{flow_15min.csv}, \code{gaugings.csv} and \code{ratings.csv}), with the gaugings above
 0.8 m up to 12\% above the rating in force. Its catchment descriptors (\code{descriptors.csv}), a run of
 a model in use that is 10\% low and two hours late (\code{model_flow.csv}) and radar rain that reads 8\%
-low (\code{radar_hyrad.csv}) are made up too. \code{site.yml} is filled in for it, with no rain of
+low (\code{radar_hyrad.csv}) are made up too, as is daily evaporation (\code{evaporation_hyrad.csv}). \code{site.yml} is filled in for it, with no rain of
 its own: it takes the rain \verb{1_rain} recommends.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{library(flode)

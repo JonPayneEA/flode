@@ -67,20 +67,23 @@
     "a change in the radar or in a gauge.")
 }
 
-# The settings with the radar of the one river gauge standing for the whole catchment, where the
-# catchment has none of its own and the gauge's area is the whole of it.
-.radar_for_whole <- function(s, rivers, whole) {
+# The settings with one river gauge's own HYRAD export, `what` ("radar" or "evaporation"), standing
+# for the whole catchment, where the catchment has none of its own and the gauge's area is the
+# whole of it.
+.hyrad_for_whole <- function(s, rivers, whole, what) {
   if (length(rivers) != 1L || !(whole || is.null(rivers[[1L]]$boundary))) return(s)
   g <- rivers[[1L]]
-  if (is.null(s$radar_file)) {
-    s$radar_file <- g$radar_file
-    s$radar_id <- if (!is.na(g$radar_id)) g$radar_id
-  } else if (is.null(g$radar_file) && is.null(s$radar_id) && !is.na(g$radar_id)) {
-    s$radar_id <- g$radar_id
+  file <- paste0(what, "_file")
+  id <- paste0(what, "_id")
+  if (is.null(s[[file]])) {
+    s[[file]] <- g[[file]]
+    s[[id]] <- if (!is.na(g[[id]])) g[[id]]
+  } else if (is.null(g[[file]]) && is.null(s[[id]]) && !is.na(g[[id]])) {
+    s[[id]] <- g[[id]]
   } else {
     return(s)
   }
-  s$radar_moved <- TRUE
+  s[[paste0(what, "_moved")]] <- TRUE
   s
 }
 

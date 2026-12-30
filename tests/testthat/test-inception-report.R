@@ -490,6 +490,84 @@ test_that("one river gauge's radar serves for the whole catchment", {
   expect_length(grep("radar", x$flags), 1)
 })
 
+# A HYRAD export of daily evaporation, 1 October 2010 to 1 October 2011: `value` in mm a day.
+evaporation_export <- function(value, id = NULL) {
+  days <- as.Date("2010-10-01") + 0:365
+  c(paste0(if (length(id)) "ID,", "Year,Month,Day,Minutes,Date,Time,evaporation(mmpday)"),
+    paste0(if (length(id)) paste0(id, ","), format(days, "%Y,%m,%d,0,%d/%m/%Y,00:00,"), value))
+}
+
+test_that("a day's evaporation starts at HYRAD's time and is spread evenly", {
+  folder <- make_catchment(list(evaporation_file = "pe.csv"))
+  file <- file.path(folder, "data", "pe.csv")
+  value <- rep(2, 366)
+  value[1:2] <- c(0.96, 4.8)
+  writeLines(evaporation_export(value), file)
+  x <- run(folder)
+  got <- x$evaporation_series[["Whole catchment"]]
+  # From 09:00 on 1 October, 15 hours at 0.96 / 96 = 0.01 mm a step, then a day at 4.8 / 96 = 0.05
+  expect_equal(got$evaporation_mm[c(1, 60, 61, 156, 157)], c(0.01, 0.01, 0.05, 0.05, 2 / 96))
+  # 0.6 mm, 4.8 mm, then 363 days and the 9 hours to 09:00 on 1 October at 2 mm a day. The rain
+  # is 0.16 mm an hour.
+  expect_equal(x$evaporation$evaporation_mm, rep(5.4 + 2 * (363 + 9 / 24), 2))
+  expect_equal(x$evaporation$rain_mm, rep(365 * 24 * 0.16, 2), tolerance = 1e-6)
+  expect_equal(x$evaporation$days, c(365, 365))
+  expect_length(x$flags, 0)
+  pdm <- data.table::fread(file.path(folder, "inception", "pdm", "evaporation.csv"))
+  expect_named(pdm, c("year", "month", "day", "hour", "minute", "second", "evaporation"))
+  expect_equal(nrow(pdm), 365 * 96)
+  expect_equal(unlist(pdm[61, 1:5], use.names = FALSE), c(2010, 10, 2, 0, 0))
+  expect_true(any(grepl("Potential evaporation", readLines(x$report))))
+
+  # A day of -999 is missing: it touches two days from 09:00, and is flagged and left blank.
+  value[100] <- -999
+  writeLines(evaporation_export(value), file)
+  x <- run(folder)
+  expect_equal(x$evaporation$days, c(363, 363))
+  expect_match(x$flags, "Whole catchment: the evaporation lacks 1 day")
+  expect_equal(sum(is.na(x$evaporation_series[[1]]$evaporation_mm)), 96)
+
+  writeLines(sub("evaporation(mmpday)", "rainfall(mm)", evaporation_export(2), fixed = TRUE), file)
+  expect_match(run(folder)$left_out[["Whole catchment evaporation"]], "rain, not evaporation")
+
+  # Taken out of the settings, its file goes too.
+  settings <- yaml::read_yaml(file.path(folder, "inception.yml"),
+                              handlers = list("bool#yes" = identity))
+  settings$evaporation_file <- NULL
+  yaml::write_yaml(settings, file.path(folder, "inception.yml"))
+  x <- run(folder)
+  expect_null(x$evaporation)
+  expect_false(file.exists(file.path(folder, "inception", "pdm", "evaporation.csv")))
+})
+
+test_that("each river gauge has its own evaporation, and one gauge's serves for the whole", {
+  gauge <- function(id, name, ...) {
+    list(id = id, name = name, flow_file = "flow.csv", level_file = "level.csv", ...)
+  }
+  folder <- make_catchment(list(
+    evaporation_file = "pe.csv", evaporation_id = "01",
+    river_gauges = list(gauge("U", "Upper", evaporation_id = "02"), gauge("L", "Lower"))))
+  file <- file.path(folder, "data", "pe.csv")
+  both <- c(evaporation_export(2, "01"), evaporation_export(1, "02")[-1])
+  writeLines(both, file)
+  x <- run(folder)
+  all <- x$evaporation[x$evaporation$water_year == "All", ]
+  expect_identical(all$area, c("Whole catchment", "Upper"))
+  expect_equal(all$evaporation_mm, c(730, 365))
+  # Upper has no boundary, so no rain of its own to set beside it.
+  expect_equal(is.na(all$rain_mm), c(FALSE, TRUE))
+  expect_true(file.exists(file.path(folder, "inception", "pdm", "evaporation_U.csv")))
+
+  folder <- make_catchment(gauge = list(evaporation_file = "pe.csv", evaporation_id = "02"))
+  writeLines(both, file.path(folder, "data", "pe.csv"))
+  x <- run(folder)
+  expect_equal(x$evaporation$evaporation_mm, c(365, 365))
+  expect_identical(unique(x$evaporation$area), "Whole catchment")
+
+  folder <- make_catchment(gauge = list(evaporation_id = "02"))
+  expect_error(run(folder), "evaporation_id needs an evaporation_file")
+})
+
 test_that("the largest events are listed and the record around each asked for", {
   folder <- make_catchment(list(
     performance_file = "events.csv", performance_events = 2L, event_hours = 24,
