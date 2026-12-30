@@ -540,6 +540,78 @@ test_that("a day's evaporation starts at HYRAD's time and is spread evenly", {
   expect_false(file.exists(file.path(folder, "inception", "pdm", "evaporation.csv")))
 })
 
+test_that("the PDM files are cut to the dates given and filled when asked", {
+  # An hourly year. Rain lacks steps 100 to 139 at both gauges, 40 hours. Level lacks step 200, one
+  # hour, and flow steps 200 to 203, more than the hour it may join. Evaporation lacks one day of 2.
+  a <- rep(0.1, 8760)
+  a[100:139] <- NA
+  level <- seq_len(8760) / 1000
+  flow <- level
+  level[200] <- NA
+  flow[200:203] <- NA
+  pe <- rep(2, 366)
+  pe[4] <- -999
+  settings <- list(evaporation_file = "pe.csv", pdm_fill = TRUE)
+  folder <- make_catchment(settings, a = a, b = a, level = level, flow = flow)
+  writeLines(evaporation_export(pe), file.path(folder, "data", "pe.csv"))
+  read <- function(folder, name) {
+    as.data.frame(data.table::fread(file.path(folder, "inception", "pdm", paste0(name, ".csv"))))
+  }
+  x <- run(folder)
+  expect_equal(read(folder, "rainfall")$rainfall[99:101], c(0.1, 0, 0))
+  expect_equal(read(folder, "level_0123")$level[199:201], c(0.199, 0.2, 0.201))
+  expect_equal(which(is.na(read(folder, "flow_0123")$flow)), 200:203)
+  expect_equal(range(read(folder, "evaporation")$evaporation), rep(2 / 96, 2))
+  expect_match(x$flags, "2 days with no rain gauge reading are zero in the PDM file", all = FALSE)
+  # Only the files are filled.
+  expect_equal(which(is.na(x$catchment_rain$rain_mm)), 100:139)
+
+  # From 09:00 on 2 October, a day after the start, to the end of 3 October: 39 hours.
+  folder <- make_catchment(list(pdm_from = "2010-10-02 09:00", pdm_to = "2010-10-03"), level = level)
+  x <- run(folder)
+  got <- read(folder, "level_0123")
+  expect_equal(nrow(got), 39)
+  expect_equal(got$level[1], 0.025)
+  expect_equal(unlist(got[39, c("day", "hour")], use.names = FALSE), c(3, 23))
+  expect_equal(nrow(x$catchment_rain), 8760)
+
+  folder <- make_catchment(list(pdm_from = "2010-10-05", pdm_to = "2010-10-02"))
+  expect_error(run(folder), "pdm_from must be before pdm_to")
+  folder <- make_catchment(list(pdm_from = "1 October"))
+  expect_error(run(folder), "pdm_from must be a date")
+  folder <- make_catchment(list(pdm_to = "2012-10-05"))
+  expect_error(run(folder), "within from_year to to_year")
+})
+
+test_that("a step left out of a file is a blank row in the PDM file", {
+  d <- data.frame(dateTime = hours[c(1:3, 5)], value = 1:4)
+  got <- .pdm_series(d, "flow", list(pdm_fill = FALSE))
+  expect_equal(got$value, c(1, 2, 3, NA, 4))
+  expect_equal(got$dateTime, hours[1:5])
+})
+
+test_that("the Thiessen areas are written as shapefiles", {
+  # A's polygon runs from 0 to 4 km and B's from 4 to 10, over 10 km.
+  folder <- make_catchment()
+  run(folder)
+  shape <- sf::st_read(file.path(folder, "inception", "gis", "thiessen.shp"), quiet = TRUE)
+  expect_equal(shape$gauge, c("A", "B"))
+  expect_equal(shape$area_km2, c(40, 60))
+  expect_equal(shape$weight, c(0.4, 0.6))
+})
+
+test_that("a series can be a CSV that WISKI exports", {
+  folder <- make_catchment()
+  writeLines(c("Station Number,0123", rep("Detail,---", 14),
+               "Time stamp,Value [m],State of value,Interpolation,Absolute value,Tags,Remarks",
+               paste0(format(hours, "%d/%m/%Y %H:%M:%S"), ",0.7,G,101,21.7,,clear, no weed")),
+             file.path(folder, "data", "level.csv"))
+  run(folder)
+  got <- data.table::fread(file.path(folder, "inception", "pdm", "level_0123.csv"))
+  expect_equal(range(got$level), c(0.7, 0.7))
+  expect_equal(nrow(got), 8760)
+})
+
 test_that("each river gauge has its own evaporation, and one gauge's serves for the whole", {
   gauge <- function(id, name, ...) {
     list(id = id, name = name, flow_file = "flow.csv", level_file = "level.csv", ...)

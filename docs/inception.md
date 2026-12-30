@@ -16,6 +16,28 @@ River network models have a place in the report but nothing runs or tests them. 
 out, and the report says what and why. Try it on made-up data with
 `new_catchment("Practice", practice = TRUE)`.
 
+## The folder
+
+`new_catchment("My_River")` makes this, and the report adds the last two:
+
+```
+My_River/
+  inception.yml          the settings: fill in section 1
+  rain.yml, rating.yml, site.yml, postproc.yml    the settings for the later modules
+  data/
+    README.txt           what goes where
+    river_gauges/  rain_gauges/  catchment/  ratings/  hyrad/  models/  photos/
+  inception_words.md     your words
+  inception/
+    report.html          the report
+    tables/  figures/    every table as a CSV, and every chart
+    pdm/                 the files for PDM for PCs
+    gis/                 the Thiessen areas as shapefiles
+```
+
+Name a file with its folder, such as `radar_file: hyrad/radar.csv`. Files straight in `data` work too. A
+CSV exported from WISKI is read as it is, with its lines of station details.
+
 ## Adding your own words
 
 The first run makes `My_River/inception_words.md`, a text file with the report's headings and prompts:
@@ -140,8 +162,20 @@ gives each water year's total beside the rain, on the days both have, and writes
 `pdm/evaporation_<id>.csv`.
 
 HYRAD's time is taken as the start of each step, so a daily value at 00:00 on 1 June is for 1 June. It is
-spread evenly over the 24 hours. Days with none are flagged and left blank: fill them before PDM uses the
-file.
+spread evenly over the 24 hours. Days with none are flagged and left blank, unless `pdm_fill` is on.
+
+## The files for PDM for PCs
+
+`pdm` holds each river gauge's flow and level, the rain and the evaporation, with a row for every step.
+
+- `pdm_from` and `pdm_to` cut them to the dates you want, within `from_year` to `to_year`. The rest of the
+  report still covers every year.
+- `pdm_fill: true` fills gaps, because PDM takes no blanks. Missing rain becomes zero. Evaporation is joined
+  in a straight line across up to 4 days, and flow and level across up to an hour. Longer gaps stay blank.
+  The report counts what was filled, and flags a day or more of rain set to zero.
+
+Rain is missing only when every gauge is, as the others stand in for one that is out. Zero is a guess all
+the same: over a wet spell it will spoil a calibration, so leave those dates out of it.
 
 ## Which function does what
 
@@ -157,7 +191,7 @@ the script's own; each function also works by itself.
 | 4. Yearly time series | `reach.viz::plot_water_years()` |
 | 5. Cumulative rain | `reach.viz::plot_cumulative_rain()` |
 | 6. Double mass | `reach.io::double_mass_plot()` |
-| 7. Thiessen, SAAR and annual rain | `reach.basin::thiessen_weights()`, `reach.basin::saar_at_gauges()`, `reach.basin::saar_at_areas()`, `reach.basin::saar_adjusted_weights()`, `reach.forcing::average_annual_rain()` |
+| 7. Thiessen, SAAR and annual rain | `reach.basin::thiessen_weights()`, `reach.basin::thiessen_polygons()`, `reach.basin::saar_at_gauges()`, `reach.basin::saar_at_areas()`, `reach.basin::saar_adjusted_weights()`, `reach.forcing::average_annual_rain()` |
 | 8. Hypsometric curve | `reach.basin::plot_hypsometric_curve()`, `reach.basin::elevation_weights()` |
 | 6b. HYRAD rain or evaporation | `reach.io::read_hyrad()` |
 | 9. Rating curves | `reach.rate::plot_rating_curves()`, `reach.rate::check_limb_continuity()` |
@@ -170,7 +204,7 @@ the script's own; each function also works by itself.
   year they end in.
 - **Weights** that do not sum to 1 are scaled to do so in `areal_rainfall()`. Pass their sum as
   `factors` to keep the extra.
-- **Rain missing at every gauge** stays missing. The script counts it as zero.
+- **Rain missing at every gauge** stays missing, unless `pdm_fill` is on. The script counts it as zero.
 - **Annual rain** uses water years from 1 October. The script uses years that end when the record
   does. A year with less than 90% of its readings is left out; the script keeps it.
 - **Rated and observed** are matched by time. The script matches them by row.

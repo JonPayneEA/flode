@@ -32,6 +32,10 @@ its own numbered folder beside them when it runs, and \code{\link[reach.utils:ca
 overwritten.
 }
 \details{
+\code{data} starts with a folder for each kind of file, such as \code{river_gauges}, \code{ratings} and \code{hyrad},
+and a README that says what goes where. Settings name a file with its folder:
+\code{radar_file: hyrad/radar.csv}.
+
 A module's folder always has the same shape: \code{report.html} and \code{summary.md} (its findings),
 \code{handoff.yml} (all a later module reads of it), \code{settings_used.yml}, \verb{tables/} and \verb{plots/}.
 \verb{1_rain} adds \verb{series/}, the catchment rain, and \verb{cache/}, the downloads kept between runs.

@@ -117,5 +117,9 @@ options:
   match_hours: 12           # hours either side of a peak to look for the model's
   volume_hours: 36          # hours either side of a peak to compare the volume over
   pdm_files: true           # write each flow and level and the catchment rain for PDM for PCs
+  pdm_from: null            # only from this date on, such as "2012-10-01" or "2012-10-01 09:00"
+  pdm_to: null              # and up to this one, that day included
+  pdm_fill: false           # true fills gaps, as PDM takes no blanks: missing rain becomes zero,
+                            # evaporation is joined over up to 4 days, flow and level over an hour
   word_draft: false         # true writes the report in Word too; an earlier one is never touched
   word_template: null       # a Word document whose styles, header and footer the draft takes

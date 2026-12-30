@@ -33,7 +33,7 @@
   blocks <- c(
     list(.h3(river$name), reach.utils::report_text("Each rating is Q = C (h - a)^n.")),
     lapply(names(ratings), function(n) .rating_table(n, ratings[[n]], from[[n]])),
-    list(.rating_chart(river, ratings, gaugings, highest)),
+    .rating_chart(river, ratings, gaugings, highest),
     if (NROW(.bind(joins, "table"))) {
       list(.show(.bind(joins, "table")[-1L], "Where the limbs join"))
     })
@@ -95,7 +95,7 @@
     })
 }
 
-# The ratings on one chart, with the gaugings and the gauge's thresholds. An open top limb runs to
+# The ratings on a chart and again on log scales, with the gaugings and the gauge's thresholds. An open top limb runs to
 # 999 m, so the chart then stops a little past the highest level.
 .rating_chart <- function(river, ratings, gaugings, highest) {
   tops <- unlist(lapply(ratings, function(r) r@table$upper_level))
@@ -104,12 +104,15 @@
   past <- 1.1 * max(highest, gaugings$stage_m, starts) + 0.1
   max_stage <- if (any(open)) max(past, tops[!open]) else Inf
   lines_for <- .threshold_lines(river)
-  .inception_chart(paste0("rating_curve_", .file_id(river$id)), function() {
-    suppressMessages(do.call(reach.rate::plot_rating_curves, c(ratings, list(
-      gaugings = gaugings, levels = lines_for("level"), flows = lines_for("flow"),
-      max_stage = max_stage))))
-  }, paste0(if (length(ratings) > 1L) "The ratings" else "The rating",
-            if (!is.null(gaugings)) ", and the spot gaugings (circles)"), 5.5)
+  lapply(c(FALSE, TRUE), function(log) {
+    .inception_chart(paste0("rating_curve_", if (log) "log_", .file_id(river$id)), function() {
+      suppressMessages(do.call(reach.rate::plot_rating_curves, c(ratings, list(
+        gaugings = gaugings, levels = lines_for("level"), flows = lines_for("flow"),
+        max_stage = max_stage, log_axes = log))))
+    }, paste0(if (length(ratings) > 1L) "The ratings" else "The rating",
+              if (!is.null(gaugings)) ", and the spot gaugings (circles)",
+              if (log) ", on log scales, which show the low flows"), 5.5)
+  })
 }
 
 # A function giving the gauge's thresholds of one record as named values, or NULL for none.

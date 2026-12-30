@@ -290,3 +290,31 @@
       reach.utils::report_note("Each river gauge's rain is a file of its own for PDM for PCs.")
     })
 }
+
+# The areas behind the Thiessen weights as shapefiles, one for the whole catchment and one for each
+# river gauge with a boundary of its own.
+.part_polygons <- function(g, rivers, boundary, whole, s) {
+  folder <- file.path(s$output_folder, "gis")
+  unlink(list.files(folder, "^thiessen(_.*)?[.](shp|shx|dbf|prj|cpg)$", full.names = TRUE))
+  if (is.null(g) || any(!is.finite(c(g$x, g$y)))) return(NULL)
+  has <- rivers[!whole & !vapply(rivers, function(r) is.null(r$boundary), logical(1))]
+  areas <- c(if (!is.null(boundary)) list(list(id = NULL, of = "the catchment", edge = boundary)),
+             lapply(has, function(r) list(id = .file_id(r$id), of = r$name, edge = r$boundary)))
+  if (!length(areas)) return(NULL)
+  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  at <- data.frame(notation = g$name, easting = g$x, northing = g$y)
+  wrote <- lapply(areas, function(a) {
+    file <- paste0(paste(c("thiessen", a$id), collapse = "_"), ".shp")
+    tryCatch({
+      shape <- suppressMessages(reach.basin::thiessen_polygons(at, a$edge))
+      names(shape)[names(shape) == "notation"] <- "gauge"
+      sf::st_write(shape, file.path(folder, file), quiet = TRUE)
+      list(text = sprintf("gis/%s has the area each gauge stands for over %s.", file, a$of))
+    }, error = function(e) {
+      list(left_out = stats::setNames(conditionMessage(e), paste("Thiessen shapefile:", a$of)))
+    })
+  })
+  text <- unlist(lapply(wrote, `[[`, "text"))
+  list(left_out = unlist(lapply(wrote, `[[`, "left_out")),
+       blocks = if (length(text)) list(do.call(reach.utils::report_note, as.list(text))))
+}
