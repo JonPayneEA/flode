@@ -35,10 +35,13 @@
 
 # .onAttach runs when the user calls library(flode)
 .onAttach <- function(libname, pkgname) {
-  if (!isTRUE(getOption("flode.quiet", FALSE))) {
+  quiet <- isTRUE(getOption("flode.quiet", FALSE))
+  if (!quiet) {
     packageStartupMessage(flode_startup_message())
   }
   attach_flode_packages()
+  hidden <- if (!quiet) .masking_lines()
+  if (length(hidden)) packageStartupMessage(paste(hidden, collapse = "\n"))
 }
 
 #' Attach all flode sub-packages
@@ -159,44 +162,9 @@ attach_flode_packages <- function() {
   }
 }
 
-flode_startup_message <- function() {
-  pkgs    <- flode_packages()
-  ver     <- tryCatch(
-    as.character(utils::packageVersion("flode")),
-    error = function(e) "dev"
-  )
-
-  pkg_vers <- vapply(pkgs, function(p) {
-    if (.is_installed(p)) {
-      paste0(p, " ", utils::packageVersion(p))
-    } else {
-      paste0(p, " [not installed]")
-    }
-  }, character(1L))
-
-  # Split into two columns
-  n      <- length(pkg_vers)
-  half   <- ceiling(n / 2)
-  left   <- pkg_vers[seq_len(half)]
-  right  <- if (n > half) pkg_vers[(half + 1):n] else character(0L)
-  width  <- max(nchar(left)) + 2L
-  rows   <- mapply(
-    function(l, r) paste0(formatC(l, width = width, flag = "-"), r),
-    left,
-    c(right, rep("", half - length(right)))
-  )
-
-  header <- paste0(
-    "\n-- flode ", ver,
-    " -- Forecasting Operations and Development Environment --\n"
-  )
-  body   <- paste(
-    "v Attaching core packages:",
-    paste(paste0("  ", rows), collapse = "\n"),
-    sep = "\n"
-  )
-
-  paste0(header, body, "\n")
+# The drawing is for a person at a console. Scripts, CI and R CMD check get the versions alone.
+flode_startup_message <- function(art = interactive() && isTRUE(getOption("flode.banner", TRUE))) {
+  paste(.startup_lines(art), collapse = "\n")
 }
 
 .is_installed <- function(pkg) {
