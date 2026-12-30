@@ -7,6 +7,7 @@
 # Created: 2026-12-30
 # Tier: 1
 # Inputs: the installed sub-packages and what is attached
+# Modified: 2026-12-30 - thirteen solid drawings, as the thin one did not show on a dark theme
 # Outputs: lines of text
 # Dependencies: cli
 # =============================================================================
@@ -18,37 +19,63 @@
 #' attached package. Useful at the top of a bug report.
 #'
 #' At startup the drawing is for a person at a console. A script or a log gets the versions alone.
-#' `options(flode.banner = FALSE)` leaves the drawing out, and `options(flode.quiet = TRUE)` everything.
+#' There are thirteen drawings, and each load shows one of them, picked by the clock and not by R's random
+#' numbers. `options(flode.banner = 3)` always shows the third, and `FALSE` none.
+#' `options(flode.quiet = TRUE)` leaves everything out.
 #'
-#' @param art Show the drawing too.
+#' @param art `TRUE` for any of the drawings, a number from 1 to 13 for that one, `FALSE` for none.
 #' @return The lines printed, invisibly.
 #' @seealso [flode_versions()], [flode_conflicts()]
 #' @export
 #' @examples
 #' flode_banner()
+#' flode_banner(art = 11)
 flode_banner <- function(art = TRUE) {
-  .check(isTRUE(art) || isFALSE(art), "art must be TRUE or FALSE")
+  n <- length(.flode_logos())
+  .check(isTRUE(art) || isFALSE(art) || (is.numeric(art) && length(art) == 1L && art %in% seq_len(n)),
+         paste("art must be TRUE, FALSE or a number from 1 to", n))
   lines <- c(.startup_lines(art), .masking_lines())
   cat(lines, sep = "\n")
   invisible(lines)
 }
 
-# The name, and a flood hydrograph rising out of it. Plain ASCII, so that it survives any console.
-.flode_art <- function() {
-  name <- c(
-    r"---(    __ _           _      )---",
-    r"---(   / _| | ___   __| | ___ )---",
-    r"---(  | |_| |/ _ \ / _` |/ _ \)---",
-    r"---(  |  _| | (_) | (_| |  __/)---",
-    r"---(  |_| |_|\___/ \__,_|\___|)---")
-  flood <- c(
-    r"---(            _)---",
-    r"---(          .' '.)---",
-    r"---(         /     '-.)---",
-    r"---(       _/         '-._)---",
-    r"---( _____.'              '--..______)---")
-  c(paste0(cli::style_bold(cli::col_blue(name)), cli::col_cyan(flood)),
-    cli::col_grey("  Flood forecasting, from raw gauge data to a calibrated model"))
+# The drawings, as a named list of lines. In the file `{}` goes round what is cyan, `[]` yellow and `@@`
+# green. The rest takes the console's own text colour, which shows on a dark theme and on a light one.
+.flode_logos <- function() {
+  lines <- readLines(system.file("banner", "logos.txt", package = "flode"), encoding = "UTF-8",
+                     warn = FALSE)
+  title <- grepl("^== ", lines)
+  split(lines[!title], factor(cumsum(title)[!title], labels = sub("^== ", "", lines[title])))
+}
+
+# The drawing to show: the one asked for, or any of the `n` for TRUE or a number there is no drawing
+# for. The clock picks it, not R's random numbers, so that loading flode changes nobody's results.
+.logo_number <- function(art, n, now = Sys.time()) {
+  if (is.numeric(art) && length(art) == 1L && art %in% seq_len(n)) return(as.integer(art))
+  as.integer(floor(as.numeric(now) * 1000) %% n) + 1L
+}
+
+# One drawing. Where the console has no UTF-8 the blocks become `#`, `^` and `_`.
+.flode_art <- function(art = TRUE, utf8 = cli::is_utf8_output()) {
+  logos <- .flode_logos()
+  lines <- logos[[.logo_number(art, length(logos))]]
+  if (!utf8) {
+    plain <- c("\u2588" = "#", "\u2580" = "^", "\u2584" = "_", "\u2591" = ":", "\u2592" = "%",
+               "\u2550" = "=", "\u2551" = "|", "\u2500" = "-", "\u2502" = "|", "\u251c" = "+",
+               "\u2534" = "+", "\u2554" = "+", "\u2557" = "+", "\u255a" = "+", "\u255d" = "+",
+               "\u00b0" = "o", "\u00b7" = ".", "\u2514" = "+", "\u252c" = "+")
+    for (k in names(plain)) lines <- gsub(k, plain[[k]], lines, fixed = TRUE)
+  }
+  colours <- list("[{][^}]*[}]" = cli::col_cyan, "@[^@]*@" = cli::col_green,
+                  "\\[[^]\033]*\\]" = cli::col_yellow)
+  # Yellow comes first: the codes of the others hold a square bracket.
+  for (pattern in rev(names(colours))) {
+    at <- gregexpr(pattern, lines)
+    regmatches(lines, at) <- lapply(regmatches(lines, at), function(x) {
+      as.character(colours[[pattern]](substr(x, 2L, nchar(x) - 1L)))
+    })
+  }
+  ifelse(nzchar(lines), paste0(" ", lines), lines)
 }
 
 # The drawing, if wanted, then each sub-package and its version in two columns.
@@ -63,7 +90,7 @@ flode_banner <- function(art = TRUE) {
   half <- ceiling(length(cell) / 2)
   left <- cli::ansi_align(cell[seq_len(half)], width = 39L)
   right <- c(cell[-seq_len(half)], rep("", 2L * half - length(cell)))
-  c(if (art) c("", .flode_art(), ""),
+  c(if (!isFALSE(art)) c("", .flode_art(art), ""),
     cli::rule(left = "Attaching core packages", right = paste("flode", .flode_version()),
               width = width),
     sub(" +$", "", paste0(left, right)))
