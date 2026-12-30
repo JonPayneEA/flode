@@ -16,6 +16,9 @@ test_that("new_catchment() sets up the settings and the data, and never overwrit
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
   expect_message(new_catchment(folder), "compare_rain")
   expect_true(all(file.exists(file.path(folder, c("rain.yml", "site.yml", "data/README.txt")))))
+  # A folder for each kind of data, once: one deleted from a folder in use stays deleted.
+  expect_true(all(dir.exists(file.path(folder, "data", c("river_gauges", "hyrad", "ratings")))))
+  unlink(file.path(folder, "data", "photos"), recursive = TRUE)
   # rain.yml writes to the rain module; site.yml gives no rain, so it takes 1_rain's.
   expect_identical(reach.forcing::read_rain_settings(folder)$output_folder,
                    file.path(normalizePath(folder, winslash = "/"), "1_rain"))
@@ -25,6 +28,7 @@ test_that("new_catchment() sets up the settings and the data, and never overwrit
   writeLines("mine", file.path(folder, "site.yml"))
   expect_message(new_catchment(folder), "Kept as they were.*site.yml")
   expect_identical(readLines(file.path(folder, "site.yml")), "mine")
+  expect_false(dir.exists(file.path(folder, "data", "photos")))
 })
 
 test_that("new_catchment() writes postproc.yml and never overwrites it", {

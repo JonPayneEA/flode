@@ -18,6 +18,7 @@
        radar_id = NULL, evaporation_file = NULL, evaporation_id = NULL,
        models = NULL, match_hours = 12, volume_hours = 36,
        data_folder = "data", output_folder = "inception", min_coverage = 0.9, pdm_files = TRUE,
+       pdm_from = NULL, pdm_to = NULL, pdm_fill = FALSE,
        word_draft = FALSE, word_template = NULL)
 }
 
@@ -46,7 +47,7 @@
   for (key in c("match_hours", "volume_hours")) {
     need(.one_number(s[[key]]) && s[[key]] > 0, key, " must be above 0")
   }
-  for (key in c("pdm_files", "word_draft")) {
+  for (key in c("pdm_files", "pdm_fill", "word_draft")) {
     need(isTRUE(s[[key]]) || isFALSE(s[[key]]), key, " must be true or false")
   }
   need(is.null(s$catchment_saar) || (.one_number(s$catchment_saar) && s$catchment_saar > 0),
@@ -59,6 +60,10 @@
        "saar_dataset must be one of ", paste(names(.saar_columns), collapse = ", "))
   need(.one_text(s$data_folder), "data_folder must be a folder's name")
   need(.one_text(s$output_folder), "output_folder must be a folder's name")
+  dates <- .inception_pdm_dates(s)
+  problems <- c(problems, dates$problems)
+  s$pdm_from <- dates$from
+  s$pdm_to <- dates$to
   need(length(s$river_gauges) || length(s$rain_gauges), "give some river_gauges or rain_gauges")
 
   in_data <- if (.one_text(s$data_folder)) .inception_path(folder, s$data_folder) else folder
@@ -95,6 +100,42 @@
                                    paste(problems, collapse = "\n  - ")))
   s$output_folder <- .inception_path(folder, s$output_folder)
   s
+}
+
+# The first and last times wanted in the files for PDM, or NULL for all there is. A date alone is the
+# whole of that day.
+.inception_pdm_dates <- function(s) {
+  problems <- character(0)
+  read <- function(key, end) {
+    x <- s[[key]]
+    if (is.null(x)) return(NULL)
+    x <- trimws(as.character(x))
+    day <- length(x) == 1L && grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x)
+    time <- if (length(x) == 1L) {
+      as.POSIXct(if (day) paste(x, "00:00") else x, format = "%Y-%m-%d %H:%M", tz = "UTC")
+    }
+    if (!length(time) || is.na(time)) {
+      problems <<- c(problems, paste(key, "must be a date such as \"2015-10-01\", with a time if",
+                                     "you like: \"2015-10-01 09:00\""))
+      return(NULL)
+    }
+    if (day && end) time + 86399 else time
+  }
+  from <- read("pdm_from", FALSE)
+  to <- read("pdm_to", TRUE)
+  if (!is.null(from) && !is.null(to) && from >= to) {
+    problems <- c(problems, "pdm_from must be before pdm_to")
+  }
+  if (.one_number(s$from_year) && .one_number(s$to_year)) {
+    first <- reach.utils::water_year_bounds(s$from_year)$start
+    last <- reach.utils::water_year_bounds(s$to_year)$end
+    # The day a water year starts or ends on counts, though the year turns at 09:00.
+    if (!is.null(from) && as.Date(from) < as.Date(first) ||
+          !is.null(to) && as.Date(to) > as.Date(last)) {
+      problems <- c(problems, "pdm_from and pdm_to must be within from_year to to_year")
+    }
+  }
+  list(from = from, to = to, problems = problems)
 }
 
 .one_number <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)

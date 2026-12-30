@@ -25,6 +25,10 @@
 #' `index.md`, which says what has been run and what is out of date. Existing files are never
 #' overwritten.
 #'
+#' `data` starts with a folder for each kind of file, such as `river_gauges`, `ratings` and `hyrad`,
+#' and a README that says what goes where. Settings name a file with its folder:
+#' `radar_file: hyrad/radar.csv`.
+#'
 #' A module's folder always has the same shape: `report.html` and `summary.md` (its findings),
 #' `handoff.yml` (all a later module reads of it), `settings_used.yml`, `tables/` and `plots/`.
 #' `1_rain` adds `series/`, the catchment rain, and `cache/`, the downloads kept between runs.
@@ -147,6 +151,10 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   }, template)
 }
 
+# The folders in a new catchment's data folder.
+.data_folders <- c("river_gauges", "rain_gauges", "catchment", "ratings", "hyrad", "models",
+                   "photos")
+
 # Writes rain.yml and the data folder, for new_catchment(). Returns the settings file's path, and
 # the files kept because they were there already.
 .write_rain_settings <- function(folder, practice) {
@@ -198,13 +206,29 @@ new_catchment <- function(folder, practice = FALSE, ...) {
                   template, "", "# The averages built (the default is all that the inputs allow).",
                   "rain_methods: [thiessen, equal, idw, multiquadric]")
   } else {
+    # Only in a new data folder: one in use is laid out as its owner likes.
+    if (!length(list.files(data_dir))) {
+      for (d in .data_folders) dir.create(file.path(data_dir, d), showWarnings = FALSE)
+    }
     write_new(file.path(data_dir, "README.txt"), c(
-      "Put the catchment's data here, then fill in section 1 of ../rain.yml.",
+      "Put the catchment's data here, then name each file in section 1 of ../inception.yml, and",
+      "of ../rain.yml to compare rain. Give a file in a folder with its folder: hyrad/radar.csv.",
+      "",
+      "  river_gauges/  flow and level for each river gauge, if not from the API",
+      "  rain_gauges/   rain for each rain gauge, if not from the API",
+      "  catchment/     boundaries, FEH descriptors, the SAAR grid and the hypsometric curve",
+      "  ratings/       the ratings export and the spot gaugings",
+      "  hyrad/         HYRAD's radar rain and evaporation",
+      "  models/        flows and levels from the models in use, and the performance testing table",
+      "  photos/        pictures of the gauges",
+      "",
+      "The folders are only for tidiness: files straight in here work too.",
       "",
       "Each series is a CSV file of two columns, a date-time and a value, with a header row,",
       "such as",
       "  time,value",
       "  2015-10-01 00:00:00,0.2",
+      "A CSV exported from WISKI works as it is.",
       "Times in UTC, at the start of each step. The modules find the columns and the date format.",
       "",
       "  flow.csv       river flow, m3/s",

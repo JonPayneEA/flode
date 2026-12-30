@@ -163,6 +163,7 @@ inception_report <- function(folder) {
   parts$river_radar <- .part_river_radar(rivers, rain, own$rain, catchment, s, period,
                                          headed = !is.null(parts$radar$table))
   parts$evaporation <- .part_evaporation(rivers, own$rain, catchment, rain$step, s, period)
+  parts$polygons <- .part_polygons(gauges, rivers, boundary, whole, s)
   daily <- .inception_daily(rain)
   rain_profiles <- if (!is.null(gauges)) .rain_profiles(gauges, rain, daily, s)
   only <- length(rivers) == 1L
@@ -184,7 +185,8 @@ inception_report <- function(folder) {
     largest_events = .bind(profiles, "events"))
   exported <- .inception_exports(rivers, catchment, own$rain, parts$evaporation$files, events, s)
 
-  found <- c(profiles, list(.rain_gaps(rain, s)), unname(parts), ratings, models)
+  found <- c(profiles, list(.rain_gaps(rain, s), exported[c("flags", "left_out")]), unname(parts), ratings,
+             models)
   flags <- as.character(unlist(lapply(found, `[[`, "flags"), use.names = FALSE))
   left_out <- unlist(lapply(found, `[[`, "left_out"))
   title <- paste("Inception report:", gsub("_", " ", name))
@@ -200,7 +202,8 @@ inception_report <- function(folder) {
       .blocks_of(profiles),
       if (!is.null(gauges)) list(.h3("Rain gauges")),
       .blocks_of(rain_profiles),
-      parts$rain$blocks, parts$weights$blocks, own$blocks, parts$radar$blocks,
+      parts$rain$blocks, parts$weights$blocks, own$blocks, parts$polygons$blocks,
+      parts$radar$blocks,
       parts$river_radar$blocks, parts$evaporation$blocks,
       .section_models(models, s$models),
       .section_ratings(ratings),
@@ -468,19 +471,28 @@ print.flode_inception <- function(x, ...) {
   if (!s$pdm_files) return(NULL)
   folder <- file.path(s$output_folder, "pdm")
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  empty <- character(0)
+  dry <- character(0)
   write_one <- function(d, parameter, name, of) {
     file <- file.path(folder, paste0(name, ".csv"))
-    if (is.null(d)) {
-      unlink(file)
+    unlink(file)
+    if (is.null(d)) return(NULL)
+    names(d) <- c("dateTime", "value")
+    d <- .pdm_series(d, parameter, s)
+    if (!any(is.finite(d$value))) {
+      empty <<- c(empty, of)
       return(NULL)
     }
-    names(d) <- c("dateTime", "value")
+    if (parameter == "rainfall" && attr(d, "filled_days") >= 1) {
+      dry <<- c(dry, sprintf("%s: %.0f days with no rain gauge reading are zero in the PDM file.",
+                             of, attr(d, "filled_days")))
+    }
     known <- if (parameter == "evaporation") "rainfall" else parameter
     laid_out <- reach.io::format_for_pdm(d, known)
     names(laid_out)[ncol(laid_out)] <- parameter
     data.table::fwrite(laid_out, file)
     data.frame(file = paste0("pdm/", basename(file)), holds = of, rows = nrow(d),
-               missing = sum(!is.finite(d$value)))
+               filled = attr(d, "filled"), blank = sum(!is.finite(d$value)))
   }
   # One from an earlier run whose evaporation has since been taken out of the settings.
   unlink(list.files(folder, "^evaporation(_.*)?[.]csv$", full.names = TRUE))
@@ -497,14 +509,59 @@ print.flode_inception <- function(x, ...) {
                 paste("Rain on the catchment of", g$name))
     }),
     lapply(evaporation, function(e) write_one(e$series, "evaporation", e$name, e$holds))))
-  if (is.null(written)) return(NULL)
+  left_out <- if (length(empty)) {
+    stats::setNames(rep("no readings between pdm_from and pdm_to", length(empty)),
+                    paste("PDM file:", empty))
+  }
+  if (is.null(written)) return(list(left_out = left_out))
+  if (!s$pdm_fill) written$filled <- NULL
   left <- .inception_event_files(events, s, folder)
-  list(blocks = list(
+  list(left_out = left_out, flags = dry, blocks = list(
     .h2("Files for PDM for PCs"),
     .show(written, "Files in the PDM layout"),
     if (length(left)) reach.utils::report_text(left),
-    reach.utils::report_note("A missing reading is left blank. PDM for PCs takes no blanks, so",
-                             "fill them before you use a file that has any.")))
+    if (s$pdm_fill) {
+      reach.utils::report_note(
+        "pdm_fill is on. Missing rain is written as zero, so a long gap reads as a dry spell.",
+        "Evaporation is joined across gaps of up to 4 days, and flow and level across gaps of up",
+        "to an hour. Longer ones are left blank. Only the files are filled, not this report.")
+    } else {
+      reach.utils::report_note("A missing reading is left blank. PDM for PCs takes no blanks, so",
+                               "fill them before you use a file that has any, or set pdm_fill.")
+    }))
+}
+
+# The longest gap that pdm_fill joins across, in hours. Rain is set to zero whatever the gap.
+.pdm_longest_gap <- c(evaporation = 96, flow = 1, level = 1)
+
+# A series ready for PDM: a row for every step between its first and last, cut to pdm_from and pdm_to
+# and, if pdm_fill is on, with its gaps filled. The attribute `filled` counts the steps filled.
+.pdm_series <- function(d, parameter, s) {
+  at <- as.numeric(d$dateTime)
+  if (length(at) > 1L) {
+    step <- stats::median(diff(at))
+    every <- seq(at[1L], at[length(at)], by = step)
+    # A record that is off its own time step is left as it is.
+    if (all(at %in% every)) {
+      d <- data.frame(dateTime = as.POSIXct(every, origin = "1970-01-01", tz = "UTC"),
+                      value = as.numeric(d$value)[match(every, at)])
+    }
+  }
+  missing <- !is.finite(d$value)
+  # Filled before it is cut, so that a gap across either end has a reading on both sides.
+  if (s$pdm_fill && sum(!missing) > 1L) {
+    d$value <- as.numeric(if (parameter == "rainfall") {
+      reach.utils::fill_gaps(d$value, "zero", label = parameter)
+    } else {
+      reach.utils::fill_gaps(d$value, "interpolate", label = parameter, dt = step / 3600,
+                             max_gap_h = .pdm_longest_gap[[parameter]])
+    })
+  }
+  keep <- rep(TRUE, nrow(d))
+  if (!is.null(s$pdm_from)) keep <- keep & d$dateTime >= s$pdm_from
+  if (!is.null(s$pdm_to)) keep <- keep & d$dateTime <= s$pdm_to
+  filled <- sum(keep & missing & is.finite(d$value))
+  structure(d[keep, ], filled = filled, filled_days = if (filled) filled * step / 86400 else 0)
 }
 
 # The record around each of the largest events. Returns what to say of it.
