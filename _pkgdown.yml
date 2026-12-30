@@ -13,6 +13,7 @@ reference:
       - new_catchment
       - set_catchment
       - inception_report
+      - use_inception
       - run_catchment
       - flode_workflows
       - flode_workflow

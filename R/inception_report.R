@@ -109,6 +109,10 @@
 #' archive's flow is read back by [reach.rate::check_flow_record()], and the spot gaugings are checked
 #' by [reach.rate::validate_gaugings()]. Nothing is changed or left out of the PDM files for a flag.
 #'
+#' **The approach.** For each river gauge the report drafts the rain gauges and weights to use, the years to
+#' calibrate and check on, by [reach.hydro::plan_windows()], the floods, and what the PDM's stores
+#' should do. [use_inception()] gives the same settings to [run_catchment()].
+#'
 #' **What is left.** `inception/` holds `report.html`, one file with every chart in it, made afresh
 #' each time; any Word drafts; `report.md` and `summary.md`; each table as a CSV in `tables/`; and,
 #' in `pdm/`, each gauge's flow and level, the catchment rain and the evaporation in the layout PDM for PCs reads,
@@ -134,11 +138,12 @@
 #'   year), `behaviour` (a row for each river gauge: response, baseflow, flow duration and recessions),
 #'   `marked` (what the checks marked in each record), `floods` (each flood, whether to calibrate on it,
 #'   and what [reach.forcing::screen_events()] flagged), `annual_floods`, `flood_frequency`,
-#'   `rating_changes`, `gauging_checks`,
+#'   `rating_changes`, `gauging_checks`, `approach` (the drafted approach: `table`, `windows`, and what
+#'   [use_inception()] hands over),
 #'   `model_scores`, `model_peaks`, `events`, `left_out` (what is left out, each
 #'   with why), `flags`, and `report`, `words` and `draft` (the paths of the
 #'   web page, your words and the Word draft). Anything not worked out is `NULL`.
-#' @seealso [new_catchment()]; [run_catchment()] for the modelling that follows.
+#' @seealso [new_catchment()]; [use_inception()] and [run_catchment()] for the modelling that follows.
 #' @export
 #' @examples
 #' \donttest{
@@ -230,6 +235,15 @@ inception_report <- function(folder) {
   answers <- .answers_table(rivers, profiles, ratings, parts$balance, parts$behaviour,
                             parts$floods)
   verdict <- .verdict(records, parts$balance, rivers)
+  # Each river gauge's own rain and weights, or else the whole catchment's.
+  rain_on <- lapply(rivers, function(g) .first_of(own$rain[[g$name]], catchment))
+  shares <- lapply(rivers, function(g) {
+    mine <- own$table[own$table$station == g$name, ]
+    if (NROW(mine)) return(stats::setNames(mine$weight, mine$gauge))
+    if (!is.null(weights)) stats::setNames(as.numeric(weights), names(weights))
+  })
+  parts$approach <- .part_approach(rivers, rain, rain_on, shares, parts$evaporation$series, areas,
+                                   parts$behaviour, parts$floods, quality, ratings, records, period, s)
   change <- if (NROW(rain$decisions)) {
     .rain_compared(rain$time, .recorded_rain(rain, boundary, s, grid)$rain_mm, catchment$rain_mm)
   }
@@ -251,6 +265,7 @@ inception_report <- function(folder) {
     radar = parts$radar$table, river_gauge_radar = parts$river_radar$table,
     evaporation = parts$evaporation$table, answers = answers,
     water_balance = parts$balance$table, behaviour = parts$behaviour$table,
+    approach = parts$approach$table, windows = parts$approach$windows,
     model_scores = .bind(models, "scores"),
     model_peaks = .bind(models, "peaks"),
     largest_events = .bind(profiles, "events"))
@@ -281,7 +296,7 @@ inception_report <- function(folder) {
       parts$behaviour$blocks, parts$floods$blocks,
       .section_models(models, s$models),
       .section_ratings(ratings),
-      .section_approach(rivers),
+      .section_approach(rivers, parts$approach$blocks),
       exported$blocks)
     Filter(Negate(is.null), unlist(sections, recursive = FALSE))
   }
@@ -313,11 +328,12 @@ inception_report <- function(folder) {
          marked = tables$readings_marked, floods = tables$floods,
          annual_floods = tables$annual_floods, flood_frequency = tables$flood_frequency,
          rating_changes = tables$rating_changes, gauging_checks = tables$gauging_checks,
+         approach = parts$approach[c("table", "windows", "hand_over")],
          model_scores = tables$model_scores,
          model_peaks = tables$model_peaks, events = tables$largest_events, left_out = left_out,
          flags = flags, report = report,
          words = words_file, draft = draft),
-    class = "flode_inception", name = name)
+    class = "flode_inception", name = name, folder = folder)
   message("Written: ", paste(c(report, draft), collapse = "\n         "))
   invisible(out)
 }

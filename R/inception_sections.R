@@ -261,17 +261,17 @@
     }), recursive = FALSE))
 }
 
-.section_approach <- function(rivers) {
+.section_approach <- function(rivers, draft = NULL) {
   names <- vapply(rivers, `[[`, "", "name")
-  part <- function(title, ask, first = character(0)) {
-    list(.h3(title), .prompt(ask),
-         .to_fill(c("Item", "What to do", "Risks"), title, first, max(3L, length(first))))
+  part <- function(title, ask, first = character(0), above = NULL) {
+    c(list(.h3(title)), above, list(.prompt(ask), .to_fill(
+      c("Item", "What to do", "Risks"), title, first, max(3L, length(first)))))
   }
   c(list(.h2("Proposed approach")),
     part("Model network", "Say which models to build, keep or retire, and how they join up."),
     part("Rating curves", "Say what each rating needs.", names),
     part("Rainfall-runoff models", "Say what each PDM needs: its rain, its years and its events.",
-         names),
+         names, draft),
     part("Flow routing and hydraulic models",
          "Say what the routing and flood modeller models need."))
 }

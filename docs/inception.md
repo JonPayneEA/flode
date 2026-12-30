@@ -114,6 +114,41 @@ Tried on real data:
 The return periods have been tested on made-up floods only. The EA's daily highest flow has not been downloaded
 in a real run yet.
 
+## The proposed approach
+
+For each river gauge the report drafts what a PDM would need:
+
+- the rain gauges and their weights, with what you decided about each;
+- the years to calibrate and check on. With at least four whole water years, one is for warming up and every
+  third after that is held back, as is the last. A shorter record is split by date, about 70 to 30;
+- how many floods fit to use fall in each, and how many are set aside;
+- how fast the surface store should answer, and which groundwater store the recessions fit, if they settle it;
+- the highest flow gauged, beyond which the rating is a guess.
+
+It warns when the years are out of balance, for example when the check years hold too few floods. It knows
+nothing of a gauge that moved or works on the river. What you write in `inception_words.md` goes below the draft.
+
+**Carrying on to the model.** `use_inception()` gives the same settings to `run_catchment()`:
+
+```r
+x <- inception_report("My_River")
+use_inception(x)                  # shows what it would set
+use_inception(x, write = TRUE)    # sets it in rain.yml, rating.yml and site.yml
+run_catchment("My_River")
+```
+
+- A value you have changed is kept, and it says so. Run it again after a new report: it updates only what it
+  wrote before.
+- The rain goes in `data/from_inception/`, a file for each gauge, with your decisions already made. The gauges'
+  own files are not touched.
+- With more than one river gauge, say which: `use_inception(x, gauge = "Mill Bridge")`. A folder's later
+  modules are for one gauge.
+- SAAR factors are not carried over. `compare_rain()` has its own correction, `lta_correction` in `rain.yml`.
+
+On the practice catchment, `run_catchment()` then went from the settings to a checked record with nothing filled
+in by hand. On eight real rivers with three water years each, it drafted an approach for all eight, and warned
+at two that the check years held no flood fit to use.
+
 ## Which records can be used
 
 Next comes every record, what the checks suggest and why:
@@ -214,7 +249,7 @@ name it in `word_template`.
 | Floods | Which floods to calibrate on, QMED, and how rare each threshold is | Say which to use |
 | Existing forecast models | The models named, and each one's fit and flood peaks against its gauge | How they join up, how each was made, what performance testing and duty officers say |
 | Rating review | The rating in use and the one in WISKI, with spot gaugings and thresholds, whether the limbs meet, rated against archived flow | How each was developed, hydraulics, water balance |
-| Proposed approach | The gauges, in tables to fill in | The rest |
+| Proposed approach | A draft for each PDM: its rain, years, floods and stores | Say what to do, and the risks |
 
 A threshold's crossings are counted over the years the report covers. Times at or above it that are a
 day or more apart count as separate crossings.
