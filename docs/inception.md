@@ -8,7 +8,10 @@ new_catchment("My_River")       # puts inception.yml in the folder: fill in sect
 inception_report("My_River")    # writes My_River/inception/report.html
 ```
 
-It is one file, with every chart in it, so it can be emailed. What the data can answer is filled in.
+`new_catchment()` also puts `run.R` in the folder: these lines and the ones that carry on to a calibrated
+model, with your folder's path filled in. Run it a part at a time.
+
+The report is one file, with every chart in it, so it can be emailed. What the data can answer is filled in.
 The rest is a prompt on a yellow ground.
 
 It is for PDM (rainfall-runoff) catchments: any number of river gauges, and the rain on the catchment.
@@ -22,6 +25,7 @@ out, and the report says what and why. Try it on made-up data with
 
 ```
 My_River/
+  run.R                  the script: run it a part at a time
   inception.yml          the settings: fill in section 1
   rain.yml, rating.yml, site.yml, postproc.yml    the settings for the later modules
   data/
@@ -118,6 +122,7 @@ in a real run yet.
 
 For each river gauge the report drafts what a PDM would need:
 
+- first, what to settle before calibrating: a rain gauge to put right, or a water balance that does not close;
 - the rain gauges and their weights, with what you decided about each;
 - the years to calibrate and check on. With at least four whole water years, one is for warming up and every
   third after that is held back, as is the last. A shorter record is split by date, about 70 to 30;
@@ -143,10 +148,14 @@ run_catchment("My_River")
   own files are not touched.
 - With more than one river gauge, say which: `use_inception(x, gauge = "Mill Bridge")`. A folder's later
   modules are for one gauge.
+- It says again what to settle before calibrating, but does not stop you.
+- A rain gauge whose position is not known is named. Without every position the rain can only be averaged
+  equally.
 - SAAR factors are not carried over. `compare_rain()` has its own correction, `lta_correction` in `rain.yml`.
 
-On the practice catchment, `run_catchment()` then went from the settings to a checked record with nothing filled
-in by hand. On eight real rivers with three water years each, it drafted an approach for all eight, and warned
+On the practice catchment, and on one real river with made-up evaporation and boundary, `run_catchment()` then went
+from the settings to a calibrated model with nothing filled in by hand. The real river's water balance did not
+close, as its rain gauges were not the catchment's own, and its model was poor: the warning was worth heeding. On eight real rivers with three water years each, it drafted an approach for all eight, and warned
 at two that the check years held no flood fit to use.
 
 ## Which records can be used

@@ -7,7 +7,7 @@
 # Created: 2026-12-05
 # Tier: 1
 # Inputs: a folder path; settings by name
-# Outputs: rain.yml, rating.yml, site.yml, postproc.yml, inception.yml and data/
+# Outputs: rain.yml, rating.yml, site.yml, postproc.yml, inception.yml, run.R and data/
 # Dependencies: reach.hydro, reach.forcing, reach.rate (their templates)
 # =============================================================================
 
@@ -20,7 +20,8 @@
 #' and [reach.hydro::input_uncertainty()], `3_checks` to `6_uncertainty`), and `postproc.yml` for
 #' the error correction ([reach.hydro::postprocess_site()], `7_postprocessing`), each from its
 #' template, which its own package keeps. `inception.yml` is for [inception_report()], the first
-#' look at the gauges before any of it, and the inception report. Each module writes
+#' look at the gauges before any of it, and the inception report. `run.R` is a short script that
+#' takes the folder from that report to a calibrated model, a part at a time. Each module writes
 #' its own numbered folder beside them when it runs, and [reach.utils::catchment_status()] writes
 #' `index.md`, which says what has been run and what is out of date. Existing files are never
 #' overwritten.
@@ -95,6 +96,12 @@ new_catchment <- function(folder, practice = FALSE, ...) {
   } else {
     writeLines(.catchment_inception_yml(practice), inception_file)
   }
+  run_file <- file.path(folder, "run.R")
+  if (file.exists(run_file)) {
+    kept <- c(kept, run_file)
+  } else {
+    writeLines(.catchment_run_script(folder), run_file, useBytes = TRUE)
+  }
   if (practice) {
     kept <- c(kept, .write_rating_practice(file.path(folder, "data")),
               .write_descriptors_practice(file.path(folder, "data")),
@@ -112,11 +119,22 @@ new_catchment <- function(folder, practice = FALSE, ...) {
                    "  2. Fill in section 1 of inception.yml and rain.yml, and of site.yml to ",
                    "calibrate.\n")
           },
+          "Open run.R in the folder and run it a part at a time, or call:\n",
           "  inception_report(\"", folder, "\")\n",
           "  review_rating(\"", folder, "\")\n",
           "  compare_rain(\"", folder, "\")\n",
           "  reach.utils::catchment_status(\"", folder, "\")")
   invisible(folder)
+}
+
+# run.R for a catchment folder: its template with the folder's name and full path filled in, so that
+# it runs from anywhere.
+.catchment_run_script <- function(folder) {
+  path <- enc2utf8(normalizePath(folder, winslash = "/"))
+  lines <- readLines(system.file("examples", "run.R", package = "flode"), encoding = "UTF-8",
+                     warn = FALSE)
+  lines <- sub("{{NAME}}", basename(path), lines, fixed = TRUE)
+  sub("{{FOLDER}}", encodeString(path, quote = "\""), lines, fixed = TRUE)
 }
 
 # site.yml for a catchment folder: the short template (the settings most people set), with the

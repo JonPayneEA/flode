@@ -84,7 +84,7 @@
 
 # One gauge's draft: rows of what to do and why. `weights` has a name and a share for each rain gauge.
 .approach_rows <- function(g, plan, floods, weights, decisions, behaviour, pet, first, top_flow,
-                           no_rain_hours = 0, equal = FALSE) {
+                           no_rain_hours = 0, equal = FALSE, gap = NULL) {
   row <- function(item, draft, because = "") {
     data.frame(item = item, draft = draft, because = because)
   }
@@ -99,6 +99,11 @@
   rbind(
     if (length(first)) row("First", paste("Put", .and(first), "right"),
                            "Its fault would be calibrated into the model"),
+    if (isTRUE(gap$kind %in% c("deficit", "excess"))) {
+      row("First", "Find out why the water balance does not close",
+          sprintf("There is %.0f mm a year too %s flow", gap$gap_mm,
+                  if (gap$kind == "excess") "much" else "little"))
+    },
     row("Rain", .capital(.and(sprintf("%s %s", names(used), .share_said(used)))),
         if (NROW(made)) {
           paste0(paste0(made$gauge, ": ", .lower(made$decision), " (", made$reason, ")",
@@ -155,7 +160,7 @@
 
 # Every river gauge's draft. `weights` is a list by gauge of named shares, NULL for equal ones.
 .part_approach <- function(rivers, rain, rain_on, weights, evaporation, areas, behaviour, floods,
-                           quality, ratings, records, period, s) {
+                           balance, quality, ratings, records, period, s) {
   names <- vapply(rivers, `[[`, "", "name")
   each <- lapply(seq_along(rivers), function(k) {
     g <- rivers[[k]]
@@ -182,11 +187,13 @@
     first <- records$record[records$level == "fix" & records$record %in% c(g$name, names(share)[share > 0])]
     top <- ratings[[k]]$top_flow
     rows <- .approach_rows(g, plan, all, share, rain$decisions, behaviour$each[[k]], !is.null(pet),
-                           first, top, series$no_rain_hours, is.null(weights[[k]]))
+                           first, top, series$no_rain_hours, is.null(weights[[k]]),
+                           balance$each[[g$name]]$diagnosis$gap)
     c(list(name = g$name, table = cbind(station = g$name, rows),
            windows = if (!is.null(plan)) cbind(station = g$name, plan$blocks),
            hand_over = list(gauge = g, series = series, plan = plan, area_km2 = area,
                             share = share, rain_gauges = rain$gauges, top_flow = top,
+                            first = rows$draft[rows$item == "First"],
                             boundary_file = .first_of(g$boundary_file,
                                                       if (length(rivers) == 1L) s$boundary_file),
                             ratings_file = s$ratings_file),

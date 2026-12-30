@@ -262,13 +262,29 @@ remotes::install_github("JonPayneEA/reach.viz")
 
 ```r
 library(flode)
-#> ── Attaching reaches packages ──────────────────────── flode 0.2.0 ──
-#> ✔ reach.utils    0.1.0     ✔ reach.rate      0.1.0
-#> ✔ reach.io       0.1.0     ✔ reach.basin     0.1.0
-#> ✔ reach.hydro    0.1.0     ✔ reach.viz       0.1.0
-#> ✔ reach.meteo    0.1.0
-#> ✔ reach.network  0.1.0
-#> ✔ reach.postproc 0.1.0
+#>     __ _           _                  _
+#>    / _| | ___   __| | ___           .' '.
+#>   | |_| |/ _ \ / _` |/ _ \         /     '-.
+#>   |  _| | (_) | (_| |  __/       _/         '-._
+#>   |_| |_|\___/ \__,_|\___| _____.'              '--..______
+#>   Flood forecasting, from raw gauge data to a calibrated model
+#>
+#> ── Attaching core packages ──────────────────────────────────── flode 0.8.1 ──
+#> ✔ reach.utils    0.14.0                ✔ reach.postproc 0.16.0
+#> ✔ reach.io       0.9.0                 ✔ reach.rate     0.13.0
+#> ✔ reach.validate 0.5.0                 ✔ reach.basin    0.6.0
+#> ✔ reach.hydro    0.91.1                ✔ reach.viz      0.6.0
+#> ✔ reach.meteo    0.6.1                 ✔ reach.uq       0.0.0.9000
+#> ✔ reach.network  0.2.1                 ✔ reach.forcing  0.14.3
+```
+
+A cross marks a package that is not installed, and any flode function that hides one of the same name in a
+package you loaded first is listed below. Scripts and logs get the versions without the drawing.
+`flode_banner()` shows it all again. To turn it down, put one of these in your `.Rprofile`:
+
+```r
+options(flode.banner = FALSE)   # no drawing
+options(flode.quiet = TRUE)     # nothing at all
 ```
 
 ### Check installed versions

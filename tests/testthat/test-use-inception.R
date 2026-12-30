@@ -52,6 +52,15 @@ test_that("a long record is drafted in whole water years", {
   expect_identical(rows$draft[1:3], c("Put C right", "A 70% and C 30%", "None given"))
   expect_identical(rows$because[2], "C: moved 3 hours earlier (Clock).")
   expect_identical(rows$draft[rows$item == "Trust the rating to"], "12.3 m3/s")
+  # A water balance that does not close comes first, beside any gauge to put right.
+  open <- .approach_rows(list(name = "Bridge"), plan, NULL, c(A = 1), NULL, list(), TRUE, "C", NULL,
+                         gap = list(kind = "excess", gap_mm = 387.2))
+  expect_identical(open$draft[open$item == "First"],
+                   c("Put C right", "Find out why the water balance does not close"))
+  expect_identical(open$because[2], "There is 387 mm a year too much flow")
+  shut <- .approach_rows(list(name = "Bridge"), plan, NULL, c(A = 1), NULL, list(), TRUE,
+                         character(0), NULL, gap = list(kind = "closes", gap_mm = 0))
+  expect_false("First" %in% shut$item)
 })
 
 # One report on the practice catchment, with Hill Farm's clock put right, for the tests below.
@@ -138,6 +147,37 @@ test_that("what it wrote before is its own to change, and nothing else is", {
   again <- use_inception(moved)
   expect_identical(again$setting[again$action == "set"], c("area_km2", "area_km2"))
   expect_true(all(again$action[again$setting == "step_hours" & again$file != "rating.yml"] == "keep"))
+})
+
+test_that("the settings the practice catchment comes with are not taken for someone's choice", {
+  p <- practice()
+  fresh <- file.path(withr::local_tempdir(), "Practice")
+  suppressMessages(new_catchment(fresh, practice = TRUE))
+  x <- p$x
+  attr(x, "folder") <- fresh
+  expect_false("keep" %in% use_inception(x)$action)
+  set_catchment(fresh, effort = "standard", validation = c("2012-02-01", "2012-09-28 23:00"))
+  shown <- use_inception(x)
+  expect_identical(shown$setting[shown$action == "keep"], "validation")
+})
+
+test_that("what to settle before calibrating is said, and stops nothing", {
+  p <- practice()
+  expect_length(attr(use_inception(p$x), "first"), 0)
+  doubt <- p$x
+  doubt$approach$hand_over[[1]]$first <- "Find out why the water balance does not close"
+  expect_output(print(use_inception(doubt)),
+                "Before you calibrate: find out why the water balance does not close")
+})
+
+test_that("a gauge whose position is not known is named", {
+  p <- practice()
+  expect_length(attr(use_inception(p$x), "no_position"), 0)
+  lost <- p$x
+  rain <- lost$approach$hand_over[[1]]$rain_gauges
+  rain$x[rain$name == "Hill Farm"] <- NA
+  lost$approach$hand_over[[1]]$rain_gauges <- rain
+  expect_output(print(use_inception(lost)), "No position for Hill Farm, so the rain can only be")
 })
 
 test_that("a folder with two river gauges has to be told which", {
