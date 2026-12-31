@@ -25,7 +25,7 @@
 .quality_word <- function(record, code, step) {
   word <- .quality_words[[record]][[as.character(code)]]
   if (!grepl("%s", word, fixed = TRUE)) return(word)
-  limits <- list("3" = c("1 m in one step", "2 m in one step", "3 m in one step"),
+  limits <- list("3" = c("1 m in one step", "2 m in one step", "5 m in one step"),
                  "4" = c("a day", "two days", "ten days"))
   sprintf(word, limits[[as.character(code)]][if (step < 2700) 1L else if (step < 43200) 2L else 3L])
 }

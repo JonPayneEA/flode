@@ -67,6 +67,13 @@ test_that("hourly and daily records are checked by the limits for their step", {
   expect_identical(got$spells$found, "Stuck on one value for ten days")
   expect_identical(got$spells$readings, 10L)
   expect_match(got$blocks[[1]]$text, "flow and level are daily, which hides most faults")
+  # A flood that rises 4 m in a day passes. A jump of 6 m and back is marked, in reach.io's own limit.
+  g <- every(200, 96)["level"]
+  g[c("name", "id")] <- c("Bridge", "0123")
+  g$level$data$value[100] <- g$level$data$value[100] + 4
+  expect_null(.part_quality(g)$spells)
+  g$level$data$value[100] <- g$level$data$value[100] + 2
+  expect_identical(.part_quality(g)$spells$found, "Change of over 5 m in one step")
 })
 
 test_that("a step longer than a day keeps the EA's flags and says so", {
