@@ -1,6 +1,6 @@
 Package: flode
 Title: Forecasting Operations and Development Environment
-Version: 0.11.0
+Version: 0.11.1
 Authors@R:
     person("Forecasting and Warning Team", role = c("aut", "cre"),
            email = "forecasting@environment-agency.gov.uk")
@@ -18,7 +18,7 @@ Depends:
     R (>= 4.2.0)
 Imports:
     reach.utils (>= 0.14.0),
-    reach.io (>= 0.10.0),
+    reach.io (>= 0.10.1),
     reach.hydro (>= 0.93.0),
     reach.meteo,
     reach.network,
